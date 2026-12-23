@@ -1,0 +1,71 @@
+#!/bin/bash
+# Lance l'app avec un historique d'exemple et vérifie l'enregistrement des copies et le clic dans le Dock.
+set -euo pipefail
+cd "$(dirname "$0")"
+app="dist/Presse-papiers.app"
+log="$HOME/Library/Logs/Presse-papiers.log"
+history="${TMPDIR%/}/Presse-papiers-demo/historique.json"
+
+defaults write com.apple.universalaccess reduceTransparency -bool false || true
+swift Outils/ecran.swift || true
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg"
+sleep 4
+pgrep -x PressePapiers
+screencapture -x dist/panneau-rapide.png
+
+printf 'Copie faite pendant l’essai' | pbcopy
+sleep 2
+grep -q 'Copie faite pendant' "$history" && echo "Copie enregistrée"
+
+# Rouvrir une app déjà lancée lui envoie le même événement qu'un clic sur son icône du Dock.
+open "$app"
+sleep 2
+screencapture -x dist/panneau-dock.png
+grep 'Dock :' "$log" | tail -1
+
+for _ in $(seq 15); do grep -q 'Vercors' "$history" && break; sleep 1; done
+grep -q 'Vercors' "$history" && echo "Texte de l'image lu"
+pkill -x PressePapiers
+sleep 1
+
+# Au clavier : raccourci global, recherche dans le texte d'une image, modification, bibliothèque.
+touche() { osascript -e "tell application \"System Events\" to $1" || echo "Frappe refusée : $1"; sleep 1; }
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien
+sleep 6
+touche 'key code 9 using {command down, shift down}'
+touche 'keystroke "vercors"'
+screencapture -x dist/clavier-recherche.png
+touche 'keystroke "a" using command down'
+touche 'keystroke "camille"'
+touche 'keystroke "r" using command down'
+touche 'key code 125 using command down'
+touche 'keystroke " Merci."'
+screencapture -x dist/clavier-modifier.png
+touche 'key code 36 using command down'
+grep -q 'lundi. Merci.' "$history" && echo "Modification enregistrée"
+touche 'key code 51 using command down'
+touche 'key code 53'
+touche 'key code 11 using {command down, option down}'
+screencapture -x dist/clavier-bibliotheque.png
+pkill -x PressePapiers
+sleep 1
+
+# Les autres écrans, un lancement chacun.
+capture() {
+  open "$app" --args --demo --fond "$PWD/Outils/fond.svg" "${@:2}"
+  sleep 3
+  screencapture -x "dist/$1.png"
+  pkill -x PressePapiers
+  sleep 1
+}
+capture panneau-rapide-sombre --sombre
+capture bibliotheque --ecran bibliotheque
+capture bibliotheque-sombre --ecran bibliotheque --sombre
+capture reglages-general --ecran reglages
+capture reglages-raccourcis --ecran raccourcis
+capture reglages-confidentialite --ecran confidentialite
+capture reglages-autorisations --ecran autorisations
+capture barre-des-menus --ecran barre --sombre
+capture bienvenue --ecran bienvenue
+capture verrou --verrou
+cat "$log"

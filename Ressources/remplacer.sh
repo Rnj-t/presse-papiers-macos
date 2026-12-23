@@ -1,0 +1,41 @@
+#!/bin/bash
+# Lancé par l'app pour se mettre à jour. L'historique et les réglages ne sont pas touchés.
+# Usage : remplacer.sh <processus à attendre> <app en place> <nouvelle app> <dossier de travail> <numéro>
+set -uo pipefail
+pid=$1 app=$2 nouvelle=$3 dossier=$4 numero=$5
+precedente="${dossier:?}/precedente"
+journal="$HOME/Library/Logs/Presse-papiers.log"
+noter() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) mise à jour : $1" >> "$journal"; }
+tourne() { ps -axww -o command= | programme="$app/Contents/MacOS/PressePapiers" awk 'index($0, ENVIRON["programme"]) == 1 { vu = 1 } END { exit !vu }'; }
+# « -g » : sans passer devant l'app utilisée à ce moment.
+ouvrir() { open -g "$app"; }
+# Ne plus proposer cette version : sinon l'app se fermerait toutes les six heures pour rien.
+refuser() { echo "$numero" > "$dossier/refusee"; noter "$1"; }
+
+for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+if kill -0 "$pid" 2>/dev/null; then noter "l'app ne s'est pas fermée, rien n'a changé"; exit 1; fi
+
+rm -rf "$precedente"
+mkdir -p "$precedente"
+if ! mv "$app" "$precedente/Presse-papiers.app"; then
+  refuser "macOS a refusé de déplacer l'app, rien n'a changé"
+  ouvrir
+  exit 1
+fi
+
+demarre() {
+  ditto "$nouvelle" "$app" && ouvrir || return 1
+  for _ in $(seq 20); do tourne && break; sleep 0.5; done
+  # Toujours là quelques secondes après : pas de plantage au démarrage.
+  sleep 5
+  tourne
+}
+if demarre; then
+  rm -rf "$nouvelle"
+  noter "version $numero installée"
+else
+  refuser "la version $numero n'a pas démarré, la précédente est remise en place"
+  rm -rf "${app:?}"
+  ditto "$precedente/Presse-papiers.app" "$app" && ouvrir
+  exit 1
+fi

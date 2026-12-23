@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" class="wall" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="w0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef1f3"></stop><stop offset="1" stop-color="#aeb8be"></stop></linearGradient>
+<linearGradient id="w1" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#ffffff"></stop><stop offset=".5" stop-color="#c3ccd1"></stop><stop offset="1" stop-color="#76838b"></stop></linearGradient>
+<linearGradient id="w2" x1="0" y1=".2" x2="1" y2=".8"><stop offset="0" stop-color="#59666e"></stop><stop offset=".45" stop-color="#dfe5e8"></stop><stop offset="1" stop-color="#4a565d"></stop></linearGradient>
+<linearGradient id="w3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b343a"></stop><stop offset=".55" stop-color="#83919a"></stop><stop offset="1" stop-color="#e6ebed"></stop></linearGradient>
+<linearGradient id="w4" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#8d9aa2"></stop><stop offset=".5" stop-color="#1f272c"></stop><stop offset="1" stop-color="#4d5a62"></stop></linearGradient>
+</defs>
+<rect width="1440" height="900" fill="url(#w0)"></rect>
+<path d="M-40 330C260 60 560 250 820 210S1230 20 1500 90v380c-260-60-430 60-690 110S260 420-40 640z" fill="url(#w1)"></path>
+<path d="M-40 520C220 330 480 520 760 470s450-240 740-140v250c-300-60-470 90-740 140S230 640-40 790z" fill="url(#w2)"></path>
+<path d="M-40 690c260-160 520 20 800-40s460-210 740-90v220c-280-50-470 60-740 100S220 800-40 900z" fill="url(#w3)"></path>
+<path d="M-40 830c280-110 520 0 800-40s470-140 740-50v220H-40z" fill="url(#w4)"></path>
+</svg>

@@ -1,0 +1,121 @@
+import AppKit
+import Noyau
+import SwiftUI
+
+/// `--demo` : historique d'exemple dans un dossier temporaire, pour les captures d'écran. Le vrai historique n'est pas lu.
+@MainActor
+enum Demo {
+    static let isOn = CommandLine.arguments.contains("--demo")
+    /// Montre l'écran verrouillé, sans demander Touch ID.
+    static let isLocked = isOn && CommandLine.arguments.contains("--verrou")
+
+    static func makeStore() throws -> HistoryFile {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Presse-papiers-demo", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        let store = try HistoryFile(folder: folder)
+        let now = Date()
+        let texts: [(String, String, Double)] = [
+            ("Contrat de maintenance de l’atelier. Le prestataire assure deux visites par an.", "Pages", 26 * 60),
+            ("Acompte de 30 % à la commande, solde à la livraison.", "Notes", 25 * 60),
+            ("14 rue des Tanneurs, 69005 Lyon", "Plans", 60), ("#4F6F80", "Figma", 14),
+            ("let board = NSPasteboard.general\nlet count = board.changeCount", "Xcode", 12),
+            ("https://developer.apple.com/design/", "Safari", 6),
+            ("Bonjour Camille, le devis est validé. On peut lancer la production dès lundi.", "Mail", 2)
+        ]
+        var history = History()
+        for (index, (text, app, minutes)) in texts.enumerated() {
+            guard let clip = Clip.from(text: text, rtf: app == "Mail" ? georgia(text) : nil, appName: app, date: now.addingTimeInterval(-minutes * 60)) else { continue }
+            history.add(clip)
+            if [2, 3].contains(index) { history.togglePin(clip.id) }
+            if index == 3, let png = picture() {
+                history.add(Clip(kind: .image, title: "Capture d’écran, crêtes", imageFile: try store.saveImage(png), appName: "Capture",
+                                 date: now.addingTimeInterval(-13 * 60), fingerprint: "i:demo"))
+            }
+        }
+        let ids = history.clips.map(\.id)
+        history.addCollection("Réponses types", with: [ids[0]])
+        history.addCollection("Chantier Lyon", with: Array(ids.suffix(3)))
+        history.addCollection("Charte graphique", with: history.clips.filter { $0.kind == .color || $0.kind == .image }.map(\.id))
+        try store.save(history)
+        return store
+    }
+
+    private static var windows: [NSWindow] = []
+
+    /// Le fond d'écran de la maquette (`--fond fichier.svg`) et une fausse fenêtre Notes, pour juger le verre.
+    static func showBackdrop() {
+        let arguments = CommandLine.arguments
+        if arguments.contains("--sombre") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+        guard let screen = NSScreen.main, let index = arguments.firstIndex(of: "--fond"), arguments.indices.contains(index + 1),
+              let image = NSImage(contentsOfFile: arguments[index + 1]) else { return }
+        let dark = arguments.contains("--sombre")
+        show(screen.frame, style: .borderless) {
+            Image(nsImage: image).resizable().scaledToFill().brightness(dark ? -0.35 : 0)
+        }
+        let area = screen.visibleFrame
+        show(CGRect(x: area.minX + 40, y: area.minY + 40, width: area.width * 0.46, height: area.height - 90), style: [.titled, .closable]) {
+            VStack(alignment: .leading, spacing: 11) {
+                Text("Compte rendu atelier").font(.system(size: 22, weight: .bold))
+                Text("Points à transmettre à l’équipe avant la fin de journée :")
+                Text("Réunion reportée à 15 h 30, salle Garance")
+            }
+            .font(.system(size: 14))
+            .padding(28)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(nsColor: .textBackgroundColor))
+        }
+        Log.write("écran \(screen.frame.size) x\(screen.backingScaleFactor), transparence réduite : \(NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)")
+    }
+
+    private static func show(_ frame: CGRect, style: NSWindow.StyleMask, @ViewBuilder content: () -> some View) {
+        let window = NSWindow(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
+        let hosting = NSHostingView(rootView: content())
+        hosting.sizingOptions = []
+        window.title = "Notes"
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        windows.append(window)
+    }
+
+    /// L'affiche de la maquette.
+    private static func picture() -> Data? {
+        let size = CGSize(width: 1280, height: 800)
+        let image = NSImage(size: size, flipped: true) { rect in
+            func color(_ hex: Int) -> NSColor {
+                NSColor(red: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+            }
+            func hill(_ hex: Int, _ start: CGFloat, _ points: [(CGFloat, CGFloat, CGFloat)]) {
+                let path = NSBezierPath()
+                path.move(to: CGPoint(x: 0, y: size.height))
+                path.line(to: CGPoint(x: 0, y: start))
+                for (x, y, bend) in points {
+                    let from = path.currentPoint, middle = (from.x + x) / 2
+                    path.curve(to: CGPoint(x: x, y: y), controlPoint1: CGPoint(x: middle, y: from.y - bend), controlPoint2: CGPoint(x: middle, y: y + bend))
+                }
+                path.line(to: CGPoint(x: size.width, y: size.height))
+                color(hex).setFill()
+                path.fill()
+            }
+            color(0xDCE2E2).setFill()
+            rect.fill()
+            color(0xF8F9F7).setFill()
+            NSBezierPath(ovalIn: CGRect(x: 888, y: 192, width: 240, height: 240)).fill()
+            hill(0x7C8C93, 448, [(600, 384, 90), (1280, 384, 70)])
+            hill(0x334147, 600, [(760, 552, 80), (1280, 568, 40)])
+            func write(_ text: String, _ y: CGFloat, _ size: CGFloat, _ weight: NSFont.Weight) {
+                (text as NSString).draw(at: CGPoint(x: 80, y: y), withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color(0x0B3641)])
+            }
+            write("Crêtes du Vercors", 140, 84, .bold)
+            write("Départ 8 h 30, refuge des Aiguilles", 256, 50, .semibold)
+            return true
+        }
+        return image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
+    }
+
+    private static func georgia(_ text: String) -> Data? {
+        guard let font = NSFont(name: "Georgia", size: 15) else { return nil }
+        let string = NSAttributedString(string: text, attributes: [.font: font])
+        return string.rtf(from: NSRange(location: 0, length: string.length))
+    }
+}

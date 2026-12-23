@@ -1,0 +1,64 @@
+name: Compiler
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: compiler-${{ github.ref }}
+  # Sur main, ne jamais couper une publication en cours.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+jobs:
+  noyau:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test
+
+  app:
+    needs: noyau
+    runs-on: xcode-27
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      NUMERO: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      # Le vrai certificat ne sert que sur main : ailleurs, un certificat jetable suffit aux essais.
+      - name: Préparer la signature
+        id: signature
+        run: Outils/importer-certificat.sh
+        env:
+          CERTIFICAT: ${{ github.ref == 'refs/heads/main' && secrets.CERTIFICAT || '' }}
+      - run: ./construire.sh
+      - name: Essayer l'app
+        run: ./essayer.sh
+      - name: Essayer la mise à jour
+        run: Outils/essayer-mise-a-jour.sh
+      # Publiées même après un échec, pour voir ce qui ne va pas.
+      - name: Publier les captures
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view captures >/dev/null 2>&1 || gh release create captures --prerelease --title "Captures d'écran" --notes "Remplacées à chaque compilation."
+          if ls dist/*.png >/dev/null 2>&1; then gh release upload captures dist/*.png --clobber; fi
+      # Seulement si tout a réussi : les apps installées se mettent à jour vers cette version.
+      - name: Publier l'app
+        if: github.ref == 'refs/heads/main' && steps.signature.outputs.publiable == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Ressources/Info.plist)
+          ditto -c -k --keepParent dist/Presse-papiers.app dist/Presse-papiers.zip
+          gh release create "v$version-$NUMERO" dist/Presse-papiers.zip --target "$GITHUB_SHA" --title "$version ($NUMERO)" --generate-notes --latest
+      - name: Rappeler le secret manquant
+        if: github.ref == 'refs/heads/main' && steps.signature.outputs.publiable != 'oui'
+        run: echo "::warning::Le secret CERTIFICAT est absent. L'app est compilée et essayée, mais pas publiée."
