@@ -6,6 +6,15 @@ app="dist/Presse-papiers.app"
 log="$HOME/Library/Logs/Presse-papiers.log"
 history="${TMPDIR%/}/Presse-papiers-demo/historique.json"
 
+# L'écran des machines GitHub refuse parfois une capture (« could not create image from display ») : réessayer.
+screencapture() {
+  for _ in 1 2 3 4 5; do
+    command screencapture "$@" && return
+    sleep 3
+  done
+  return 1
+}
+
 defaults write com.apple.universalaccess reduceTransparency -bool false || true
 swift Outils/ecran.swift || true
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg"
