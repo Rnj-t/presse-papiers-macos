@@ -179,6 +179,21 @@ struct NoyauTests {
         #expect(Stack.joinedText([text("un"), Clip.from(paths: ["/a"], appName: "Finder", date: now)!]) == nil)
     }
 
+    @Test func movedPanelComesBack() throws {
+        let size = CGSize(width: 860, height: 712)
+        let first = CGRect(x: 0, y: 80, width: 1440, height: 790), second = CGRect(x: -1920, y: 0, width: 1920, height: 1050)
+        let offset = Placement.offset(of: CGPoint(x: 200, y: 100), in: first)
+        #expect(Placement.restored(offset, size: size, visible: first, shadow: 30) == CGPoint(x: 200, y: 100))
+        #expect(Placement.restored(offset, size: size, visible: second, shadow: 30) == CGPoint(x: -1720, y: 20))
+        // Laissé en partie hors de l'écran : il revient entier, ombre mise à part.
+        #expect(Placement.restored(CGPoint(x: 1300, y: -400), size: size, visible: first, shadow: 30) == CGPoint(x: 610, y: 50))
+
+        var preferences = Preferences()
+        #expect(try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences)).quickPanelOffset == nil)
+        preferences.quickPanelOffset = offset
+        #expect(try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(preferences)) == preferences)
+    }
+
     @Test func dockPlacement() {
         let screen = CGRect(x: 0, y: 0, width: 1470, height: 956), size = CGSize(width: 360, height: 600)
         let bottom = CGRect(x: 0, y: 80, width: 1470, height: 843)

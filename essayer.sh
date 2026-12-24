@@ -8,7 +8,6 @@ history="${TMPDIR%/}/Presse-papiers-demo/historique.json"
 
 # L'écran des machines GitHub refuse parfois une capture (« could not create image from display ») : réessayer.
 screencapture() {
-  echo "Écran : $1"
   for _ in 1 2 3 4 5; do
     command screencapture "$@" && return
     sleep 3
@@ -60,10 +59,20 @@ screencapture -x dist/clavier-bibliotheque.png
 pkill -x PressePapiers
 sleep 1
 
+# Au curseur : le panneau rapide se déplace en tirant ses zones libres.
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien
+sleep 4
+touche 'key code 9 using {command down, shift down}'
+swift Outils/glisser.swift "$(pgrep -x PressePapiers)"
+screencapture -x dist/panneau-deplace.png
+pkill -x PressePapiers
+sleep 1
+
 # TEMPORAIRE : rapport de plantage, à retirer avant la fusion.
 trap 'c=$?; if [ $c != 0 ]; then sleep 8; tail -20 "$log"; for r in $(ls -t ~/Library/Logs/DiagnosticReports/PressePapiers* 2>/dev/null | head -1); do head -c 20000 "$r"; done; fi' EXIT
 # Les autres écrans, un lancement chacun.
 capture() {
+  echo "Écran : $1"
   open "$app" --args --demo --fond "$PWD/Outils/fond.svg" "${@:2}"
   sleep 3
   screencapture -x "dist/$1.png"

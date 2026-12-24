@@ -48,6 +48,16 @@ public enum Placement {
         clamp(CGPoint(x: mouse.x - size.width / 2, y: mouse.y - size.height + 26), size: size, in: visible, margin: 12)
     }
 
+    /// Position d'un panneau déplacé, mesurée depuis le coin de l'écran pour servir aussi sur un autre écran.
+    public static func offset(of origin: CGPoint, in visible: CGRect) -> CGPoint {
+        CGPoint(x: origin.x - visible.minX, y: origin.y - visible.minY)
+    }
+
+    /// Le panneau revient où l'utilisateur l'a laissé, toujours entier à l'écran. Seule son ombre peut dépasser.
+    public static func restored(_ offset: CGPoint, size: CGSize, visible: CGRect, shadow: CGFloat) -> CGPoint {
+        clamp(CGPoint(x: visible.minX + offset.x, y: visible.minY + offset.y), size: size, in: visible, margin: -shadow)
+    }
+
     /// Réduit un panneau plus grand que l'écran.
     public static func fit(_ size: CGSize, in visible: CGRect) -> CGSize {
         CGSize(width: min(size.width, visible.width - 24), height: min(size.height, visible.height - 24))
