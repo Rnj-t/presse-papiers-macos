@@ -24,7 +24,7 @@ struct EditForm: View {
     @FocusState private var focusedText: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
             TextField("Nom", text: $draft.title)
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 12)
@@ -47,7 +47,7 @@ struct EditForm: View {
                 Text("Seul le nom de cet élément se modifie.").font(.system(size: 11)).foregroundStyle(Color.ink2)
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Button("Annuler", action: cancel).buttonStyle(.pill(height: 36))
                 Button("Enregistrer") { save(false) }.buttonStyle(.pill(height: 36))
                 Button { save(true) } label: { Text("Enregistrer et \(pasteLabel)").frame(maxWidth: .infinity) }
@@ -75,6 +75,6 @@ struct LockView: View {
                 .disabled(model.authenticating)
                 .padding(.top, 14)
         }
-        .padding(.init(top: 32, leading: 30, bottom: 26, trailing: 30))
+        .padding(.init(top: 40, leading: 36, bottom: 32, trailing: 36))
     }
 }

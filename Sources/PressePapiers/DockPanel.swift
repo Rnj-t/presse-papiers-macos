@@ -23,7 +23,7 @@ final class DockState: ObservableObject {
 final class DockPanel {
     /// Bord transparent autour du verre, pour son ombre.
     static let margin: CGFloat = 26
-    static let size = CGSize(width: 412, height: 624)
+    static let size = CGSize(width: 440, height: 700)
     private let state = DockState()
     private let panel: FloatingPanel
     private let model: AppModel
@@ -77,7 +77,7 @@ struct DockView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             if model.locked {
                 LockView(model: model).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let clip = state.zoomed {
@@ -85,8 +85,8 @@ struct DockView: View {
             } else {
                 list
             }
-            Divider()
-            HStack(spacing: 6) {
+            Divider().padding(.horizontal, -14).padding(.bottom, 4)
+            HStack(spacing: 8) {
                 Button("Bibliothèque") { model.openLibrary?() }.buttonStyle(.pill)
                 RoundButton(symbol: "slider.horizontal.3", label: "Réglages") { model.openSettings?() }
                 Spacer(minLength: 0)
@@ -101,19 +101,19 @@ struct DockView: View {
             .frame(height: 28)
         }
         .font(.system(size: 13))
-        .padding(12)
-        .glassCard(22, tint: 0.45)
+        .padding(14)
+        .glassCard(26, tint: 0.45)
         .padding(DockPanel.margin) // Place pour l'ombre du verre.
     }
 
     @ViewBuilder
     private var list: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
             SearchField(text: $state.query, fontSize: 13, placeholder: "Rechercher")
         }
-        .padding(.horizontal, 11)
-        .frame(height: 32)
+        .padding(.horizontal, 12)
+        .frame(height: 36)
         .background(Color.fill, in: Capsule())
         Text("Un clic copie l’élément. Colle-le ensuite avec ⌘V.")
             .font(.system(size: 11)).foregroundStyle(Color.ink2).padding(.horizontal, 8)
@@ -132,7 +132,7 @@ struct DockView: View {
                 ForEach(sections) { section in
                     Text(section.title)
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink2)
-                        .padding(.init(top: 8, leading: 8, bottom: 4, trailing: 8))
+                        .padding(.init(top: 12, leading: 8, bottom: 6, trailing: 8))
                     ForEach(section.clips) { row($0) }
                 }
                 if sections.isEmpty {
@@ -148,15 +148,15 @@ struct DockView: View {
     private func row(_ clip: Clip) -> some View {
         let stacked = model.stack.ids.contains(clip.id)
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 2) {
+            HStack(spacing: 4) {
                 Button { copy(clip) } label: {
-                    HStack(spacing: 9) {
+                    HStack(spacing: 12) {
                         ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden)
                         ClipLabel(clip: clip, hidden: model.previewsHidden, now: state.now, query: SearchQuery(state.query))
                         if state.copiedID == clip.id { Text("Copié").fontWeight(.medium) }
                     }
                     .padding(.horizontal, 8)
-                    .frame(height: 42)
+                    .frame(height: 46)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -174,7 +174,7 @@ struct DockView: View {
             if clip.kind == .image, !model.previewsHidden, let image = Thumbnails.image(clip, store: model.store, pixels: 700) {
                 Button { state.zoomed = clip } label: {
                     Color.clear
-                        .frame(height: 124)
+                        .frame(height: 128)
                         .overlay { Image(nsImage: image).resizable().scaledToFill() }
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
@@ -190,7 +190,7 @@ struct DockView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.init(top: 0, leading: 49, bottom: 8, trailing: 38))
+                .padding(.init(top: 0, leading: 52, bottom: 12, trailing: 40))
                 .accessibilityLabel("Agrandir : \(clip.title)")
             }
         }

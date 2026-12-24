@@ -7,8 +7,8 @@ import SwiftUI
 @MainActor
 final class MenuBar {
     static let margin: CGFloat = 24
-    static let width: CGFloat = 336
-    static let size = CGSize(width: width + 2 * margin, height: 600)
+    static let width: CGFloat = 366
+    static let size = CGSize(width: width + 2 * margin, height: 660)
     private let model: AppModel
     private let state = DockState()
     let panel: FloatingPanel
@@ -94,7 +94,7 @@ struct MenuBarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Toggle(isOn: Binding(get: { !model.paused }, set: { model.paused = !$0 })) {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Presse-papiers").fontWeight(.semibold)
                     Text(status).font(.system(size: 11)).foregroundStyle(Color.ink2).lineLimit(1)
                 }
@@ -102,8 +102,8 @@ struct MenuBarView: View {
             }
             .toggleStyle(.switch)
             .tint(.accentColor)
-            .padding(.horizontal, 11)
-            .frame(height: 44)
+            .padding(.horizontal, 12)
+            .frame(height: 50)
             line
             if model.locked {
                 LockView(model: model)
@@ -111,7 +111,7 @@ struct MenuBarView: View {
                 recent
                 line
                 MenuRow(title: "Ignorer la prochaine copie", key: model.prefs.label(.ignoreNext), checked: model.ignoreNext) { model.ignoreNext.toggle() }
-                HStack(spacing: 4) {
+                HStack(spacing: 6) {
                     Text("Effacer depuis").fixedSize().padding(.leading, 22)
                     Spacer()
                     ForEach([5, 15, 30], id: \.self) { minutes in
@@ -121,8 +121,8 @@ struct MenuBarView: View {
                             .accessibilityLabel("Effacer les \(minutes) dernières minutes")
                     }
                 }
-                .padding(.horizontal, 11)
-                .frame(height: 34)
+                .padding(.horizontal, 12)
+                .frame(height: 38)
                 if model.history.canUndo { MenuRow(title: "Annuler l’effacement", key: "⌘Z") { model.undo() } }
             }
             line
@@ -131,23 +131,23 @@ struct MenuBarView: View {
             MenuRow(title: "Réglages…", key: "⌘,") { model.openSettings?() }
         }
         .font(.system(size: 13))
-        .padding(6)
+        .padding(8)
         .frame(width: MenuBar.width)
-        .glassCard(18, tint: 0.45)
+        .glassCard(20, tint: 0.45)
         .padding(MenuBar.margin)
     }
 
-    private var line: some View { Divider().padding(.horizontal, 11).padding(.vertical, 5) }
+    private var line: some View { Divider().padding(.horizontal, 12).padding(.vertical, 7) }
 
     @ViewBuilder
     private var recent: some View {
         let clips = Array(model.history.numbered.prefix(6))
         Text(clips.isEmpty ? "Ton historique est vide" : "Copies récentes, un clic copie")
             .font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink2)
-            .padding(.horizontal, 11).padding(.vertical, 4)
+            .padding(.init(top: 6, leading: 12, bottom: 8, trailing: 12))
         ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
             MenuRow(title: model.previewsHidden ? "••••••••••••" : clip.title,
-                    key: state.copiedID == clip.id ? "Copié" : model.prefs.usesNumbers ? "⌘\(index + 1)" : "", height: 34,
+                    key: state.copiedID == clip.id ? "Copié" : model.prefs.usesNumbers ? "⌘\(index + 1)" : "", height: 40,
                     tile: ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 26)) {
                 model.copy(clip, as: model.defaultOutput(clip))
                 state.copiedID = clip.id
@@ -161,14 +161,14 @@ private struct MenuRow: View {
     let title: String
     var key = ""
     var checked = false
-    var height: CGFloat = 26
+    var height: CGFloat = 28
     var tile: ClipTile?
     let action: () -> Void
     @State private var hovered = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: tile == nil ? 8 : 12) {
                 if let tile { tile } else {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).frame(width: 14).opacity(checked ? 1 : 0)
                 }
@@ -177,7 +177,7 @@ private struct MenuRow: View {
                 Text(key).foregroundStyle(hovered ? Color.white : Color.ink2)
             }
             .foregroundStyle(hovered ? Color.white : Color.primary)
-            .padding(.horizontal, 11)
+            .padding(.horizontal, 12)
             .frame(height: height)
             .background(hovered ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())

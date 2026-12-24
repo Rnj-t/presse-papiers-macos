@@ -179,9 +179,9 @@ struct ClipLabel: View {
     var query = SearchQuery("")
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             highlighted(hidden ? "••••••••••••" : clip.title, words: hidden ? [] : query.words).fontWeight(.medium)
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 SourceIcon(clip: clip)
                 ClipOrigin(clip: clip, now: now, query: hidden ? SearchQuery("") : query)
             }
@@ -268,15 +268,16 @@ struct Notice: View {
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Text(text)
                 .font(.system(size: 11))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(button, action: action).buttonStyle(.pill)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
+        .padding(.vertical, 9)
         .background(Color.fill, in: RoundedRectangle(cornerRadius: 10))
     }
 }
