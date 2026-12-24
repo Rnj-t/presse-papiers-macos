@@ -47,13 +47,13 @@ struct FileIcon: View {
     }
 }
 
-private extension FileKind.Family {
+extension FileKind.Family {
     var ink: Color {
         let hex = switch self {
         case .pdf: 0xD3302F
         case .word: 0x2A5DB8
         case .sheet: 0x1D7A45
-        case .slides: 0x8A4BB0
+        case .slides: 0xC55A11
         case .archive, .other: 0x5D666C
         case .video: 0x4A55B8
         case .sound: 0xB8317C
@@ -86,9 +86,15 @@ struct FilePreview: View {
     var body: some View {
         let sizes = clip.paths.map(Self.size)
         let missing = sizes.allSatisfy { $0 == nil }
+        PDFLoader(path: clip.pdfPath) { pdf in content(sizes: sizes, missing: missing, pdf: pdf) }
+    }
+
+    private func content(sizes: [Int?], missing: Bool, pdf: PDFPreview?) -> some View {
         VStack(spacing: 6) {
             Group {
-                if let kind = clip.fileKind {
+                if let pdf, !missing {
+                    PDFPageImage(preview: pdf, size: CGSize(width: 300, height: 232)).shadow(color: .black.opacity(0.18), radius: 4, y: 2)
+                } else if let kind = clip.fileKind {
                     FileIcon(kind: kind, side: 128)
                 } else {
                     Image(systemName: missing ? "doc.badge.ellipsis" : clip.paths.count > 1 ? "doc.on.doc" : "doc").font(.system(size: 64, weight: .light))
@@ -102,21 +108,22 @@ struct FilePreview: View {
                 Text("Fichier introuvable. Il a été déplacé ou supprimé. Tu peux encore coller son ancien chemin.")
                     .multilineTextAlignment(.center)
             } else {
-                Text(details(sizes)).font(.system(size: 11)).foregroundStyle(Color.ink2)
+                Text(details(sizes, pages: pdf?.pages)).font(.system(size: 11)).foregroundStyle(Color.ink2)
             }
         }
-        .padding(30)
+        .padding(20)
     }
 
-    private func details(_ sizes: [Int?]) -> String {
+    private func details(_ sizes: [Int?], pages: Int?) -> String {
         var parts = [clip.typeLabel]
+        if let pages { parts.append(pages > 1 ? "\(pages) pages" : "1 page") }
         if clip.paths.count > 1 { parts.append("\(clip.paths.count) fichiers") }
         let total = sizes.compactMap { $0 }.reduce(0, +)
         if total > 0 { parts.append(Int64(total).formatted(.byteCount(style: .file).locale(Locale(identifier: "fr_FR")))) }
         return parts.joined(separator: ", ")
     }
 
-    /// `nil` si le fichier n'existe plus, 0 pour un dossier. Le fichier n'est pas ouvert : macOS demanderait une autorisation.
+    /// `nil` si le fichier n'existe plus, 0 pour un dossier.
     private static func size(_ path: String) -> Int? {
         guard let attributes = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
         return attributes[.type] as? FileAttributeType == .typeRegular ? (attributes[.size] as? Int ?? 0) : 0

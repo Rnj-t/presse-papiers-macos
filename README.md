@@ -8,7 +8,7 @@ Gestionnaire de presse-papiers gratuit et open source pour macOS 26 et plus, sur
 - Panneau rapide au clavier (⇧⌘V), à déplacer avec le curseur, dans le Dock et dans la barre des menus.
 - Pile pour coller plusieurs éléments dans l'ordre, éléments épinglés et collections.
 - Verrouillage par Touch ID et raccourcis modifiables.
-- Icône de l'app d'origine à côté de chaque copie.
+- Type de contenu en évidence, première page des PDF et icône de l'app d'origine.
 
 ![Bibliothèque](Captures/bibliotheque.png)
 
@@ -25,6 +25,7 @@ Ensuite, l'app installe elle-même ses mises à jour quand elle ne sert pas. Cel
 - **L'app enregistre ce que tu copies**, sauf ce que les autres apps marquent comme confidentiel et les apps que tu exclus. Un mot de passe copié depuis une app qui ne le signale pas est donc enregistré.
 - L'historique reste sur ton Mac, dans `~/Library/Application Support/Presse-papiers`. Seule ta session peut le lire, mais **il n'est pas chiffré par l'app**.
 - La seule connexion de l'app va vers GitHub, pour chercher et télécharger les mises à jour. Rien n'est envoyé sur toi ni sur tes copies.
+- Pour montrer la première page des PDF copiés, l'app lit ces fichiers. macOS peut demander ton accord pour le Bureau, Documents ou Téléchargements. Si tu refuses, une icône PDF la remplace.
 - Le journal `~/Library/Logs/Presse-papiers.log` ne contient jamais le contenu des copies.
 
 ## Développer

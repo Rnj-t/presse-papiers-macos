@@ -21,6 +21,9 @@
 			<key>UTTypeConformsTo</key><array><string>public.data</string></array>
 		</dict>
 	</array>
+	<key>NSDesktopFolderUsageDescription</key><string>Pour montrer la première page des PDF que tu as copiés.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Pour montrer la première page des PDF que tu as copiés.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Pour montrer la première page des PDF que tu as copiés.</string>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>
 </plist>

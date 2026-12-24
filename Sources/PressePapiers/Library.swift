@@ -494,7 +494,16 @@ private struct ClipCard: View {
             }
         } else if let kind = clip.fileKind {
             VStack(spacing: 6) {
-                FileIcon(kind: kind, side: 72).accessibilityHidden(true)
+                PDFLoader(path: clip.pdfPath) { pdf in
+                    if let pdf {
+                        PDFPageImage(preview: pdf, size: CGSize(width: 150, height: 82))
+                            .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                            .overlay(alignment: .bottomTrailing) { PDFTag(width: 30, height: 15).offset(x: 8, y: -7) }
+                    } else {
+                        FileIcon(kind: kind, side: 72)
+                    }
+                }
+                .accessibilityHidden(true)
                 highlighted(clip.title, words: query.words).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
             }
             .padding(.horizontal, 14)

@@ -47,7 +47,7 @@ enum Demo {
         ]
         for (index, (name, bytes, app)) in files.enumerated() where CommandLine.arguments.contains("--fichiers") {
             let url = documents.appendingPathComponent(name)
-            try Data(count: bytes).write(to: url)
+            try (name.hasSuffix(".pdf") ? quote() : Data(count: bytes)).write(to: url)
             let appName = ["com.apple.MobileSMS": "Messages", "com.apple.finder": "Finder"][app] ?? "Mail"
             guard var clip = Clip.from(paths: [url.path], appName: appName, date: now.addingTimeInterval(Double(index - 7) * 10)) else { continue }
             clip.appID = app
@@ -132,6 +132,29 @@ enum Demo {
             return true
         }
         return image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
+    }
+
+    /// Un devis de deux pages.
+    private static func quote() -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 595, height: 842)
+        guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
+        for page in 1...2 {
+            context.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+            NSColor(red: 0.31, green: 0.44, blue: 0.5, alpha: 1).setFill()
+            CGRect(x: 0, y: 816, width: 595, height: 26).fill()
+            CGRect(x: 50, y: 530, width: 495, height: 40).fill()
+            ((page == 1 ? "Devis" : "Conditions") as NSString).draw(at: CGPoint(x: 50, y: 715), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 54)])
+            for (index, line) in ["Établi en chêne  1 480 €", "Rayonnages  920 €", "Pose et réglages  640 €", "Livraison à Lyon  160 €"].enumerated() {
+                (line as NSString).draw(at: CGPoint(x: 60, y: 485 - CGFloat(index) * 46), withAttributes: [.font: NSFont.systemFont(ofSize: 22)])
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return data as Data
     }
 
     private static func georgia(_ text: String) -> Data? {
