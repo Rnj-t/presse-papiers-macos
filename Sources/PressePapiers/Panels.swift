@@ -9,6 +9,9 @@ final class FloatingPanel: NSPanel {
     var onClose: (() -> Void)?
     /// Vrai tant que le panneau doit rester ouvert sans le clavier, par exemple pendant Touch ID.
     var holdsOpen: (() -> Bool)?
+    /// Appelé à la fermeture si l'utilisateur a déplacé le panneau, avec sa dernière position.
+    var onMoved: ((CGRect) -> Void)?
+    private var openedAt = CGPoint.zero
     private var monitor: Any?
 
     init(size: CGSize, content: some View) {
@@ -31,6 +34,7 @@ final class FloatingPanel: NSPanel {
 
     func open(at origin: CGPoint, size: CGSize) {
         setFrame(CGRect(origin: origin, size: size), display: true)
+        openedAt = frame.origin
         makeKeyAndOrderFront(nil)
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -44,6 +48,7 @@ final class FloatingPanel: NSPanel {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         orderOut(nil)
+        if frame.origin != openedAt { onMoved?(frame) }
         onClose?()
     }
 
@@ -72,6 +77,13 @@ final class FloatingPanel: NSPanel {
 
     /// Vrai si du texte est sélectionné dans le champ de recherche.
     var hasTextSelection: Bool { ((firstResponder as? NSTextView)?.selectedRange().length ?? 0) > 0 }
+}
+
+extension View {
+    /// Déplace la fenêtre quand on tire cette zone. Les boutons et les champs qu'elle contient gardent leurs clics.
+    func movesWindow() -> some View {
+        contentShape(Rectangle()).gesture(WindowDragGesture())
+    }
 }
 
 enum Key {

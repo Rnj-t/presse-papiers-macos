@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Une app dont les copies ne sont pas enregistrées.
 public struct ExcludedApp: Codable, Equatable, Identifiable, Sendable {
@@ -28,6 +31,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var readsImages = true
     public var fillsStack = true
     public var opensNearCursor = true
+    /// Où l'utilisateur a laissé le panneau rapide, depuis le coin en bas à gauche de l'écran. `nil` : jamais déplacé.
+    public var quickPanelOffset: CGPoint?
     public var showsMenuBarIcon = true
     public var usesNumbers = true
     public var previewsHidden = false
@@ -49,6 +54,7 @@ public struct Preferences: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case sound, plainText, readsImages, fillsStack, opensNearCursor, showsMenuBarIcon, usesNumbers, previewsHidden
         case requiresUnlock, keepsSecrets, updatesAutomatically, maxAgeDays, maxCount, excludedApps, customShortcuts
+        case quickPanelOffset
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +65,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         readsImages = try read(.readsImages, readsImages)
         fillsStack = try read(.fillsStack, fillsStack)
         opensNearCursor = try read(.opensNearCursor, opensNearCursor)
+        quickPanelOffset = try box.decodeIfPresent(CGPoint.self, forKey: .quickPanelOffset)
         showsMenuBarIcon = try read(.showsMenuBarIcon, showsMenuBarIcon)
         usesNumbers = try read(.usesNumbers, usesNumbers)
         previewsHidden = try read(.previewsHidden, previewsHidden)
@@ -80,6 +87,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         try box.encode(readsImages, forKey: .readsImages)
         try box.encode(fillsStack, forKey: .fillsStack)
         try box.encode(opensNearCursor, forKey: .opensNearCursor)
+        try box.encodeIfPresent(quickPanelOffset, forKey: .quickPanelOffset)
         try box.encode(showsMenuBarIcon, forKey: .showsMenuBarIcon)
         try box.encode(usesNumbers, forKey: .usesNumbers)
         try box.encode(previewsHidden, forKey: .previewsHidden)

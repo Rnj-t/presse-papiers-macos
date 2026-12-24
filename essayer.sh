@@ -50,6 +50,15 @@ screencapture -x dist/clavier-bibliotheque.png
 pkill -x PressePapiers
 sleep 1
 
+# Au curseur : le panneau rapide se déplace en tirant ses zones libres.
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien
+sleep 4
+touche 'key code 9 using {command down, shift down}'
+swift Outils/glisser.swift "$(pgrep -x PressePapiers)"
+screencapture -x dist/panneau-deplace.png
+pkill -x PressePapiers
+sleep 1
+
 # Les autres écrans, un lancement chacun.
 capture() {
   open "$app" --args --demo --fond "$PWD/Outils/fond.svg" "${@:2}"

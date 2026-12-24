@@ -149,7 +149,7 @@ private struct GeneralSettings: View {
             Option("Coller sans mise en forme par défaut", "Le format d’origine reste disponible dans « Coller en ».", $model.prefs.plainText)
             Option("Reconnaître le texte dans les images", "Tes captures se retrouvent par leurs mots. L’analyse reste sur ton Mac.", $model.prefs.readsImages)
             Option("Remplir la pile quand elle est ouverte", "La pile est fermée au départ, et se referme après le collage.", $model.prefs.fillsStack)
-            Option("Ouvrir le panneau près du curseur", "Sinon, il s’ouvre au centre de l’écran.", $model.prefs.opensNearCursor)
+            Option("Ouvrir le panneau près du curseur", "Sinon, il s’ouvre là où tu l’as déplacé, ou au centre de l’écran.", $model.prefs.opensNearCursor)
         }
         Section {
             Option("Installer les mises à jour automatiquement", "L’app interroge GitHub toutes les six heures, sans rien envoyer sur toi ni tes copies.",
