@@ -2,6 +2,9 @@ import CoreGraphics
 import Foundation
 
 // Tire le panneau rapide ouvert par plusieurs endroits et vérifie qu'il suit le curseur, ou ne bouge pas.
+// Argument : le numéro de processus de l'app.
+let pid = CommandLine.arguments.dropFirst().first.flatMap { Int32($0) }
+
 func panel() -> CGRect? {
     let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
     return windows.lazy
@@ -20,13 +23,6 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
-let pgrep = Process(), pipe = Pipe()
-pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-pgrep.arguments = ["-x", "PressePapiers"]
-pgrep.standardOutput = pipe
-try pgrep.run()
-let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-guard let pid = Int32(output.trimmingCharacters(in: .whitespacesAndNewlines)) else { fail("app introuvable") }
 guard let height = panel()?.height else { fail("panneau rapide introuvable") }
 
 /// Le point est mesuré depuis le coin en haut à gauche de la fenêtre.

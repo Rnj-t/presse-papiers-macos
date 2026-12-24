@@ -54,7 +54,7 @@ sleep 1
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien
 sleep 4
 touche 'key code 9 using {command down, shift down}'
-swift Outils/glisser.swift
+swift Outils/glisser.swift "$(pgrep -x PressePapiers)"
 screencapture -x dist/panneau-deplace.png
 pkill -x PressePapiers
 sleep 1
