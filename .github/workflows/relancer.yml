@@ -1,0 +1,31 @@
+name: Relancer
+# GitHub annule une compilation quand aucune machine Mac ne s'est libérée en quinze minutes.
+# Ce n'est pas un échec du code : la relancer, quatre fois au plus.
+on:
+  workflow_run:
+    workflows: [Compiler]
+    types: [completed]
+permissions:
+  actions: write
+  checks: read
+jobs:
+  relancer:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Relancer si aucune machine n'a pris le travail
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXECUTION: ${{ github.event.workflow_run.id }}
+        run: |
+          chemin="repos/$GITHUB_REPOSITORY/actions/runs/$EXECUTION"
+          # Un essai qui a démarré puis échoué a des étapes, et une exécution remplacée par une autre n'est pas relancée.
+          sans_machine=$(gh api "$chemin/jobs" --jq '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | .check_run_url] | first // empty')
+          if [ -z "$sans_machine" ]; then echo "Rien à relancer."; exit 0; fi
+          if gh api "$sans_machine/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+            gh api -X POST "$chemin/rerun-failed-jobs"
+            echo "Relancée."
+          else
+            echo "Annulée pour une autre raison."
+          fi
