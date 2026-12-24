@@ -71,6 +71,7 @@ final class ClipboardMonitor {
         }
         if var capture = read(appName: app?.localizedName ?? "App inconnue") {
             capture.isSecret = isSecret
+            capture.clip.appID = app?.bundleIdentifier
             onEvent?(.captured(capture))
         } else {
             onEvent?(.skipped("contenu vide, trop lourd ou non pris en charge"))

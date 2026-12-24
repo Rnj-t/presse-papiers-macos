@@ -390,6 +390,7 @@ struct QuickView: View {
     private func detail(_ clip: Clip) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
+                if let icon = AppIcons.icon(for: clip) { AppIcon(image: icon, side: 34) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(clip.named == true && !model.previewsHidden ? clip.title : clip.kind.label)
                         .font(.system(size: 15, weight: .semibold)).lineLimit(1)
@@ -427,7 +428,11 @@ struct QuickView: View {
         HStack(spacing: 8) {
             Button { state.pasteSelected() } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "clipboard").accessibilityHidden(true)
+                    if model.canPaste, let icon = model.targetIcon {
+                        AppIcon(image: icon, side: 20)
+                    } else {
+                        Image(systemName: "clipboard").accessibilityHidden(true)
+                    }
                     Text(model.canPaste ? "Coller dans \(model.targetName)" : "Copier")
                     Image(systemName: "return").accessibilityHidden(true)
                 }
@@ -550,6 +555,7 @@ struct QuickView: View {
                                 Button { model.removeFromStack(at: index) } label: {
                                     HStack(spacing: 5) {
                                         Text("\(index + 1)").fontWeight(.semibold)
+                                        if let icon = AppIcons.icon(for: clip) { AppIcon(image: icon, side: 16) }
                                         Text(model.previewsHidden ? clip.kind.label : clip.title).lineLimit(1).frame(maxWidth: 130)
                                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                                     }

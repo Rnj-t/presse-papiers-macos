@@ -26,6 +26,8 @@ public struct Clip: Codable, Identifiable, Equatable, Sendable {
     public var imageFile: String?
     public var paths: [String]
     public var appName: String
+    /// Identifiant de l'app d'origine, pour retrouver son icône. `nil` dans les anciennes copies.
+    public var appID: String?
     public var date: Date
     public var pinned: Bool
     /// Deux copies au contenu identique ont la même empreinte.

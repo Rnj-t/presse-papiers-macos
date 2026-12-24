@@ -50,7 +50,60 @@ enum Thumbnails {
     }
 }
 
-/// Pastille carrée : icône du type, couleur ou miniature.
+/// Icônes des apps installées, gardées en mémoire.
+@MainActor
+enum AppIcons {
+    private static let cache = NSCache<NSString, NSImage>()
+
+    static func icon(for clip: Clip) -> NSImage? { icon(ids: clip.appID.map { [$0] } ?? [], name: clip.appName) }
+
+    /// Cherche par identifiant, puis par nom. `nil` si l'app n'est plus installée.
+    static func icon(ids: [String], name: String) -> NSImage? {
+        let key = (ids + [name]).joined(separator: "\n") as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        let byID = ids.lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)?.path }.first
+        guard let path = byID ?? pathsByName[name] else { return nil }
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        cache.setObject(icon, forKey: key)
+        return icon
+    }
+
+    /// Les anciennes copies ne gardent que le nom de l'app, dans la langue du Mac.
+    private static let pathsByName: [String: String] = {
+        let files = FileManager.default
+        func apps(in folder: String, depth: Int) -> [String] {
+            ((try? files.contentsOfDirectory(atPath: folder)) ?? []).flatMap { name -> [String] in
+                let path = folder + "/" + name
+                if name.hasSuffix(".app") { return [path] }
+                return depth > 0 && !name.hasPrefix(".") ? apps(in: path, depth: depth - 1) : []
+            }
+        }
+        let paths = apps(in: "/Applications", depth: 1) + apps(in: NSHomeDirectory() + "/Applications", depth: 1)
+            + apps(in: "/System/Applications", depth: 1) + apps(in: "/System/Library/CoreServices", depth: 0)
+        var found: [String: String] = [:]
+        for path in paths {
+            let shown = files.displayName(atPath: path)
+            let name = shown.hasSuffix(".app") ? String(shown.dropLast(4)) : shown
+            if found[name] == nil { found[name] = path }
+        }
+        return found
+    }()
+}
+
+/// L'icône d'une app, à côté de son nom.
+struct AppIcon: View {
+    let image: NSImage
+    let side: CGFloat
+
+    var body: some View {
+        Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Pastille carrée : miniature ou couleur avec l'icône de l'app dans le coin, sinon l'icône de l'app.
+/// Si l'app est introuvable, l'icône du type.
 struct ClipTile: View {
     let clip: Clip
     let store: HistoryFile
@@ -59,8 +112,25 @@ struct ClipTile: View {
     var side: CGFloat = 28
 
     var body: some View {
+        let icon = AppIcons.icon(for: clip)
+        let thumbnail = hidden ? nil : Thumbnails.image(clip, store: store, pixels: 96)
         Group {
-            if !hidden, let image = Thumbnails.image(clip, store: store, pixels: 96) {
+            if let icon, thumbnail == nil, hidden || clip.color == nil {
+                // Les icônes de macOS ont une marge transparente : les agrandir un peu les aligne sur les miniatures.
+                AppIcon(image: icon, side: side * 1.15).frame(width: side, height: side)
+            } else {
+                tile(thumbnail).overlay(alignment: .bottomTrailing) {
+                    if let icon { AppIcon(image: icon, side: side * 0.6).offset(x: side * 0.16, y: side * 0.16) }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(clip.kind.label)
+    }
+
+    private func tile(_ thumbnail: NSImage?) -> some View {
+        Group {
+            if let image = thumbnail {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
                 Image(systemName: clip.kind.symbol)
@@ -71,7 +141,6 @@ struct ClipTile: View {
         .frame(width: side, height: side)
         .background(background)
         .clipShape(RoundedRectangle(cornerRadius: side / 4))
-        .accessibilityLabel(clip.kind.label)
     }
 
     private var background: Color {

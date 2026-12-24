@@ -450,7 +450,11 @@ private struct ClipCard: View {
         VStack(spacing: 0) {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
             HStack(spacing: 6) {
-                Image(systemName: clip.kind.symbol).font(.system(size: 11))
+                if let icon = AppIcons.icon(for: clip) {
+                    AppIcon(image: icon, side: 18)
+                } else {
+                    Image(systemName: clip.kind.symbol).font(.system(size: 11))
+                }
                 ClipOrigin(clip: clip, now: now, query: model.previewsHidden ? SearchQuery("") : query)
                 Spacer(minLength: 0)
                 if clip.pinned { Image(systemName: "pin").font(.system(size: 11)).accessibilityLabel("Épinglé") }

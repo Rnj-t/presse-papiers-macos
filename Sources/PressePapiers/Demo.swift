@@ -22,19 +22,25 @@ enum Demo {
             ("https://developer.apple.com/design/", "Safari", 6),
             ("Bonjour Camille, le devis est validé. On peut lancer la production dès lundi.", "Mail", 2)
         ]
+        // Notes n'est pas ici : son icône doit se retrouver par le nom, comme pour les anciennes copies.
+        let ids = ["Pages": "com.apple.iWork.Pages", "Plans": "com.apple.Maps", "Figma": "com.figma.Desktop", "Xcode": "com.apple.dt.Xcode",
+                   "Safari": "com.apple.Safari", "Mail": "com.apple.mail"]
         var history = History()
         for (index, (text, app, minutes)) in texts.enumerated() {
-            guard let clip = Clip.from(text: text, rtf: app == "Mail" ? georgia(text) : nil, appName: app, date: now.addingTimeInterval(-minutes * 60)) else { continue }
+            guard var clip = Clip.from(text: text, rtf: app == "Mail" ? georgia(text) : nil, appName: app, date: now.addingTimeInterval(-minutes * 60)) else { continue }
+            clip.appID = ids[app]
             history.add(clip)
             if [2, 3].contains(index) { history.togglePin(clip.id) }
             if index == 3, let png = picture() {
-                history.add(Clip(kind: .image, title: "Capture d’écran, crêtes", imageFile: try store.saveImage(png), appName: "Capture",
-                                 date: now.addingTimeInterval(-13 * 60), fingerprint: "i:demo"))
+                var image = Clip(kind: .image, title: "Capture d’écran, crêtes", imageFile: try store.saveImage(png), appName: "Capture",
+                                 date: now.addingTimeInterval(-13 * 60), fingerprint: "i:demo")
+                image.appID = "com.apple.screenshot.launcher"
+                history.add(image)
             }
         }
-        let ids = history.clips.map(\.id)
-        history.addCollection("Réponses types", with: [ids[0]])
-        history.addCollection("Chantier Lyon", with: Array(ids.suffix(3)))
+        let clipIDs = history.clips.map(\.id)
+        history.addCollection("Réponses types", with: [clipIDs[0]])
+        history.addCollection("Chantier Lyon", with: Array(clipIDs.suffix(3)))
         history.addCollection("Charte graphique", with: history.clips.filter { $0.kind == .color || $0.kind == .image }.map(\.id))
         try store.save(history)
         return store

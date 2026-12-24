@@ -5,6 +5,7 @@ Gestionnaire de presse-papiers gratuit et open source pour macOS 26 et plus, sur
 ![Panneau rapide](Captures/panneau-rapide.png)
 
 - Historique des textes, images et fichiers copiés, avec recherche, y compris dans le texte des images.
+- Icône de l'app d'origine à côté de chaque copie.
 - Panneau rapide au clavier (⇧⌘V), dans le Dock et dans la barre des menus.
 - Pile pour coller plusieurs éléments dans l'ordre, éléments épinglés et collections.
 - Verrouillage par Touch ID et raccourcis modifiables.

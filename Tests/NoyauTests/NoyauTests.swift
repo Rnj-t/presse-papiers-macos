@@ -252,6 +252,20 @@ struct NoyauTests {
         let history = try JSONDecoder().decode(History.self, from: Data(old.utf8))
         #expect(history.clips.map(\.title) == ["Bonjour"])
         #expect(history.collections.isEmpty)
+        #expect(history.clips.first?.appID == nil)
+    }
+
+    @Test func copiesRememberTheirApp() throws {
+        var first = text("un"), again = text("un")
+        first.appID = "com.apple.Notes"
+        again.appID = "com.apple.mail"
+        var history = History()
+        history.add(first)
+        // Recopié depuis une autre app : l'icône suit la dernière.
+        let id = history.add(again).id
+        history.edit(id, title: "", text: "deux")
+        let saved = try JSONDecoder().decode(History.self, from: JSONEncoder().encode(history))
+        #expect(saved.clips.map(\.appID) == ["com.apple.mail"])
     }
 
     @Test func collectionsKeepTheirClips() throws {

@@ -297,7 +297,16 @@ private struct PrivacySettings: View {
         }
         Section("Apps jamais enregistrées") {
             ForEach($model.prefs.excludedApps) { $app in
-                Toggle(app.name, isOn: $app.isOn)
+                Toggle(isOn: $app.isOn) {
+                    HStack(spacing: 8) {
+                        if let icon = AppIcons.icon(ids: app.bundleIDs, name: app.name) {
+                            AppIcon(image: icon, side: 20)
+                        } else {
+                            Image(systemName: "app.dashed").foregroundStyle(.secondary).frame(width: 20).accessibilityHidden(true)
+                        }
+                        Text(app.name)
+                    }
+                }
                     .contextMenu { Button("Retirer de la liste") { model.prefs.excludedApps.removeAll { $0.id == app.id } } }
             }
             Button("Ajouter une app…", systemImage: "plus", action: addApp)
