@@ -38,6 +38,21 @@ enum Demo {
                 history.add(image)
             }
         }
+        let documents = store.folder.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+        let files: [(String, Int, String)] = [
+            ("Note-vocale.m4a", 610_000, "com.apple.MobileSMS"), ("Photos-Vercors.zip", 18_000_000, "com.apple.MobileSMS"),
+            ("Projet-client.pptx", 3_200_000, "com.apple.finder"), ("Planning-chantier.xlsx", 68_000, "com.apple.mail"),
+            ("Compte-rendu.docx", 42_000, "com.apple.mail"), ("Devis-atelier.pdf", 184_000, "com.apple.finder")
+        ]
+        for (index, (name, bytes, app)) in files.enumerated() where CommandLine.arguments.contains("--fichiers") {
+            let url = documents.appendingPathComponent(name)
+            try Data(count: bytes).write(to: url)
+            let appName = ["com.apple.MobileSMS": "Messages", "com.apple.finder": "Finder"][app] ?? "Mail"
+            guard var clip = Clip.from(paths: [url.path], appName: appName, date: now.addingTimeInterval(Double(index - 7) * 10)) else { continue }
+            clip.appID = app
+            history.add(clip)
+        }
         let clipIDs = history.clips.map(\.id)
         history.addCollection("Réponses types", with: [clipIDs[0]])
         history.addCollection("Chantier Lyon", with: Array(clipIDs.suffix(3)))

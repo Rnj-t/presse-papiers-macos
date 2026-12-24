@@ -455,8 +455,8 @@ private struct ClipCard: View {
         VStack(spacing: 0) {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
             HStack(spacing: 6) {
-                // Le contenu est juste au-dessus : la case ne montre que le symbole.
-                ClipTile(clip: clip, store: model.store, hidden: true, side: 22)
+                // Le contenu est juste au-dessus : pour une image ou une couleur, la case ne montre que le symbole.
+                ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden || clip.kind != .file, side: 22)
                 SourceIcon(clip: clip)
                 ClipOrigin(clip: clip, now: now, query: model.previewsHidden ? SearchQuery("") : query)
                 Spacer(minLength: 0)
@@ -492,6 +492,13 @@ private struct ClipCard: View {
             color.overlay(alignment: .topLeading) {
                 Text(clip.title).font(.system(size: 17)).foregroundStyle(clip.isLightColor ? Color.black : .white).padding(14)
             }
+        } else if let kind = clip.fileKind {
+            VStack(spacing: 6) {
+                FileIcon(kind: kind, side: 72).accessibilityHidden(true)
+                highlighted(clip.title, words: query.words).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             let named = clip.named == true && clip.kind != .image
             let body = clip.kind == .file || clip.kind == .image ? clip.title : String(clip.text.prefix(400))

@@ -8,6 +8,7 @@ history="${TMPDIR%/}/Presse-papiers-demo/historique.json"
 
 # L'écran des machines GitHub refuse parfois une capture (« could not create image from display ») : réessayer.
 screencapture() {
+  echo "Écran : $1"
   for _ in 1 2 3 4 5; do
     command screencapture "$@" && return
     sleep 3
@@ -59,6 +60,8 @@ screencapture -x dist/clavier-bibliotheque.png
 pkill -x PressePapiers
 sleep 1
 
+# TEMPORAIRE : rapport de plantage, à retirer avant la fusion.
+trap 'c=$?; if [ $c != 0 ]; then sleep 8; tail -20 "$log"; for r in $(ls -t ~/Library/Logs/DiagnosticReports/PressePapiers* 2>/dev/null | head -1); do head -c 20000 "$r"; done; fi' EXIT
 # Les autres écrans, un lancement chacun.
 capture() {
   open "$app" --args --demo --fond "$PWD/Outils/fond.svg" "${@:2}"
@@ -69,6 +72,9 @@ capture() {
 }
 capture panneau-rapide-sombre --sombre
 capture bibliotheque --ecran bibliotheque
+capture fichiers --fichiers
+capture bibliotheque-fichiers --fichiers --ecran bibliotheque
+capture barre-fichiers --fichiers --ecran barre
 capture bibliotheque-sombre --ecran bibliotheque --sombre
 capture reglages-general --ecran reglages
 capture reglages-raccourcis --ecran raccourcis
@@ -78,7 +84,7 @@ capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
 # TEMPORAIRE : captures lues dans le journal, à retirer avant la fusion.
-for nom in panneau-rapide panneau-dock bibliotheque reglages-confidentialite barre-des-menus panneau-rapide-sombre clavier-bibliotheque; do
+for nom in panneau-rapide panneau-dock bibliotheque reglages-confidentialite barre-des-menus barre-fichiers panneau-rapide-sombre fichiers bibliotheque-fichiers; do
   sips -s format jpeg -s formatOptions 70 "dist/$nom.png" --out "/tmp/$nom.jpg" >/dev/null
   echo "DEBUT $nom"; base64 -b 4000 -i "/tmp/$nom.jpg"; echo "FIN $nom"
 done

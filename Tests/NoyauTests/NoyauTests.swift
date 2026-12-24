@@ -255,6 +255,17 @@ struct NoyauTests {
         #expect(history.clips.first?.appID == nil)
     }
 
+    @Test func filesShowTheirType() {
+        #expect(FileKind(paths: ["/a/Devis.PDF"])?.name == "Document PDF")
+        #expect(FileKind(paths: ["/a.docx", "/b.docx"])?.family == .word)
+        #expect(FileKind(paths: ["/a.docx", "/b.pdf"]) == nil)
+        #expect(FileKind(paths: ["/Dossier"]) == nil)
+        #expect(FileKind(paths: ["/Devis v1.2 final"]) == nil)
+        #expect(FileKind(paths: ["/notes.txt"])?.name == "Fichier TXT")
+        let clip = Clip.from(paths: ["/a/budget.xlsx"], appName: "Finder", date: now)!
+        #expect(SearchQuery("excel").matches(clip, now: now))
+    }
+
     @Test func copiesRememberTheirApp() throws {
         var first = text("un"), again = text("un")
         first.appID = "com.apple.Notes"

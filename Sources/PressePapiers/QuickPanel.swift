@@ -392,7 +392,7 @@ struct QuickView: View {
             HStack(spacing: 8) {
                 ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 38)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(clip.named == true && !model.previewsHidden ? clip.title : clip.kind.label)
+                    Text(clip.named == true && !model.previewsHidden ? clip.title : model.previewsHidden ? clip.kind.label : clip.typeLabel)
                         .font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     HStack(spacing: 5) {
                         SourceIcon(clip: clip)
@@ -478,13 +478,8 @@ struct QuickView: View {
             } else {
                 Text("Image introuvable").foregroundStyle(Color.ink2)
             }
-        } else if clip.kind == .file, clip.paths.allSatisfy({ !FileManager.default.fileExists(atPath: $0) }) {
-            VStack(spacing: 8) {
-                Image(systemName: "doc.badge.ellipsis").font(.system(size: 30))
-                Text("Fichier introuvable").fontWeight(.semibold)
-                Text("Il a été déplacé ou supprimé. Tu peux encore coller son ancien chemin.").multilineTextAlignment(.center)
-            }
-            .padding(30)
+        } else if clip.kind == .file, state.format == 0 {
+            FilePreview(clip: clip)
         } else if let color = clip.color, state.format == 0 {
             color
         } else {

@@ -108,11 +108,14 @@ struct SourceIcon: View {
     var side: CGFloat = 15
 
     var body: some View {
-        if let icon = AppIcons.icon(for: clip) { AppIcon(image: icon, side: side) }
+        if let icon = AppIcons.icon(for: clip) {
+            // Les icônes de macOS ont une marge transparente.
+            AppIcon(image: icon, side: side * 1.2).frame(width: side, height: side)
+        }
     }
 }
 
-/// Case carrée du type de contenu : symbole, couleur copiée ou miniature.
+/// Case carrée du type de contenu : symbole, couleur copiée, miniature ou type de fichier.
 struct ClipTile: View {
     let clip: Clip
     let store: HistoryFile
@@ -122,6 +125,17 @@ struct ClipTile: View {
     var side: CGFloat = 32
 
     var body: some View {
+        Group {
+            if !hidden, let kind = clip.fileKind { FileIcon(kind: kind, side: side) } else { square }
+        }
+        .help(label)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    private var label: String { hidden ? clip.kind.label : clip.typeLabel }
+
+    private var square: some View {
         Group {
             if !hidden, let image = Thumbnails.image(clip, store: store, pixels: 96) {
                 Image(nsImage: image).resizable().scaledToFill()
@@ -134,9 +148,6 @@ struct ClipTile: View {
         .frame(width: side, height: side)
         .background(background)
         .clipShape(RoundedRectangle(cornerRadius: side / 4))
-        .help(clip.kind.label)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(clip.kind.label)
     }
 
     private var background: Color {

@@ -66,7 +66,7 @@ public struct SearchQuery: Sendable {
     public func matches(_ clip: Clip, now: Date, calendar: Calendar = .french) -> Bool {
         guard periods.allSatisfy({ $0.contains(clip.date, now: now, calendar: calendar) }) else { return false }
         guard !words.isEmpty else { return true }
-        let haystack = SearchQuery.fold([clip.title, clip.appName, clip.kind.label, clip.isSecret ? "" : clip.text,
+        let haystack = SearchQuery.fold([clip.title, clip.appName, clip.typeLabel, clip.isSecret ? "" : clip.text,
                                               clip.imageText ?? ""].joined(separator: "\n"))
         return words.allSatisfy(haystack.contains)
     }
