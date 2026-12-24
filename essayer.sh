@@ -68,4 +68,9 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
+# TEMPORAIRE : captures lues dans le journal, à retirer avant la fusion.
+for nom in panneau-rapide panneau-dock bibliotheque reglages-confidentialite barre-des-menus panneau-rapide-sombre clavier-bibliotheque; do
+  sips -s format jpeg -s formatOptions 70 "dist/$nom.png" --out "/tmp/$nom.jpg" >/dev/null
+  echo "DEBUT $nom"; base64 -b 4000 -i "/tmp/$nom.jpg"; echo "FIN $nom"
+done
 cat "$log"
