@@ -24,8 +24,8 @@ final class Updater: ObservableObject {
 
     private var staged: Staged?
     private var isInstalling = false
-    private var checkTimer: Timer?
-    private var installTimer: Timer?
+    private var timer: Timer?
+    private var nextCheck = Date().addingTimeInterval(15)
     private let folder: URL
     /// Le script de remplacement y écrit le numéro d'une version qui n'a pas démarré.
     private var refusedFile: URL { folder.appendingPathComponent("refusee") }
@@ -38,26 +38,26 @@ final class Updater: ObservableObject {
 
     func start() {
         guard !Demo.isOn else { return }
-        checkTimer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkIfAutomatic() }
+        // Un minuteur de six heures s'arrêterait pendant la veille : comparer l'heure réelle, chaque minute.
+        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
-        installTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.installIfPossible() }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { self.checkIfAutomatic() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 16) { self.tick() }
     }
 
-    private func checkIfAutomatic() {
-        if isAutomatic?() == true { check() }
-    }
-
-    private func installIfPossible() {
-        if staged != nil, isAutomatic?() == true, canRestart?() == true { install() }
+    private func tick() {
+        guard isAutomatic?() == true else { return }
+        if staged != nil {
+            if canRestart?() == true { install() }
+        } else if Date() >= nextCheck {
+            check()
+        }
     }
 
     func check() {
         guard !Demo.isOn, state != .checking, staged == nil else { return }
         state = .checking
+        nextCheck = Date().addingTimeInterval(6 * 3600)
         Task {
             do {
                 if let found = try await self.fetch() {
@@ -66,10 +66,13 @@ final class Updater: ObservableObject {
                     Log.write("mise à jour prête : \(found.release.version) (\(found.release.build))")
                 } else {
                     self.state = .upToDate
+                    Log.write("mise à jour : aucune nouvelle version")
                 }
             } catch {
                 let message = (error as? Failure)?.message ?? "Pas de réponse de GitHub. Vérifie ta connexion."
                 self.state = .failed(message)
+                // Au réveil, le réseau n'est pas toujours prêt : ne pas attendre six heures.
+                if !(error is Failure) { self.nextCheck = Date().addingTimeInterval(15 * 60) }
                 Log.write("mise à jour : \(message) \(error is Failure ? "" : error.localizedDescription)")
             }
         }
