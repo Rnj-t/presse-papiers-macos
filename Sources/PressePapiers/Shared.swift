@@ -102,61 +102,50 @@ struct AppIcon: View {
     }
 }
 
-/// L'app d'origine d'un élément : son icône, ou un symbole neutre si elle est introuvable.
-struct AppTile: View {
+/// L'icône de l'app d'origine, à côté du texte. Rien si l'app est introuvable : son nom suffit.
+struct SourceIcon: View {
     let clip: Clip
-    var side: CGFloat = 32
+    var side: CGFloat = 15
 
     var body: some View {
-        if let icon = AppIcons.icon(for: clip) {
-            AppIcon(image: icon, side: side)
-        } else {
-            Image(systemName: "app.dashed")
-                .font(.system(size: side * 0.5))
-                .frame(width: side, height: side)
-                .background(Color.fill, in: RoundedRectangle(cornerRadius: side / 4))
-                .accessibilityHidden(true)
-        }
+        if let icon = AppIcons.icon(for: clip) { AppIcon(image: icon, side: side) }
     }
 }
 
-/// Le type du contenu copié : un petit symbole, ou une pastille de la couleur copiée.
-struct KindMark: View {
+/// Case carrée du type de contenu : symbole, couleur copiée ou miniature.
+struct ClipTile: View {
     let clip: Clip
+    let store: HistoryFile
+    /// Vrai pour montrer seulement le symbole.
     let hidden: Bool
-    var side: CGFloat = 13
+    var selected = false
+    var side: CGFloat = 32
 
     var body: some View {
         Group {
-            if !hidden, !clip.isSecret, let color = clip.color {
-                Circle().fill(color).overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 0.5)).padding(1)
+            if !hidden, let image = Thumbnails.image(clip, store: store, pixels: 96) {
+                Image(nsImage: image).resizable().scaledToFill()
             } else {
-                Image(systemName: clip.kind.symbol).resizable().scaledToFit().fontWeight(.medium).padding(side * 0.08)
+                Image(systemName: clip.kind.symbol)
+                    .font(.system(size: side * 0.46, weight: .medium))
+                    .foregroundStyle(clip.isLightColor && !hidden ? Color.black : selected || (clip.color != nil && !hidden) ? Color.white : Color.primary)
             }
         }
         .frame(width: side, height: side)
+        .background(background)
+        .clipShape(RoundedRectangle(cornerRadius: side / 4))
         .help(clip.kind.label)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(clip.kind.label)
     }
-}
 
-/// Vignette d'une image, à droite de sa ligne.
-struct ClipThumbnail: View {
-    let image: NSImage
-    let size: CGSize
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
-        Image(nsImage: image).resizable().scaledToFill()
-            .frame(width: size.width, height: size.height)
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
-            .accessibilityHidden(true)
+    private var background: Color {
+        if !hidden, let color = clip.color { return color }
+        return selected ? .white.opacity(0.2) : .fill
     }
 }
 
-/// Titre, type et provenance d'un élément.
+/// Titre et provenance d'un élément.
 struct ClipLabel: View {
     let clip: Clip
     let hidden: Bool
@@ -168,7 +157,7 @@ struct ClipLabel: View {
         VStack(alignment: .leading, spacing: 1) {
             highlighted(hidden ? "••••••••••••" : clip.title, words: hidden ? [] : query.words).fontWeight(.medium)
             HStack(spacing: 5) {
-                KindMark(clip: clip, hidden: hidden)
+                SourceIcon(clip: clip)
                 ClipOrigin(clip: clip, now: now, query: hidden ? SearchQuery("") : query)
             }
             .foregroundStyle(selected ? Color.white : Color.ink2)

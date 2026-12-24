@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 final class MenuBar {
     static let margin: CGFloat = 24
-    static let width: CGFloat = 350
+    static let width: CGFloat = 336
     static let size = CGSize(width: width + 2 * margin, height: 600)
     private let model: AppModel
     private let state = DockState()
@@ -148,8 +148,7 @@ struct MenuBarView: View {
         ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
             MenuRow(title: model.previewsHidden ? "••••••••••••" : clip.title,
                     key: state.copiedID == clip.id ? "Copié" : model.prefs.usesNumbers ? "⌘\(index + 1)" : "", height: 34,
-                    clip: clip, thumbnail: model.previewsHidden ? nil : Thumbnails.image(clip, store: model.store, pixels: 96),
-                    hidden: model.previewsHidden) {
+                    tile: ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 26)) {
                 model.copy(clip, as: model.defaultOutput(clip))
                 state.copiedID = clip.id
             }
@@ -163,25 +162,18 @@ private struct MenuRow: View {
     var key = ""
     var checked = false
     var height: CGFloat = 26
-    /// L'élément que montre la ligne, s'il y en a un.
-    var clip: Clip?
-    var thumbnail: NSImage?
-    var hidden = false
+    var tile: ClipTile?
     let action: () -> Void
     @State private var hovered = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                if let clip { AppTile(clip: clip, side: 26) } else {
+                if let tile { tile } else {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).frame(width: 14).opacity(checked ? 1 : 0)
                 }
                 Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                if let thumbnail {
-                    ClipThumbnail(image: thumbnail, size: CGSize(width: 28, height: 20)).help(ClipKind.image.label)
-                } else if let clip {
-                    KindMark(clip: clip, hidden: hidden, side: 15).foregroundStyle(hovered ? Color.white : Color.ink2).frame(width: 28)
-                }
+                if let tile { SourceIcon(clip: tile.clip, side: 18) }
                 Text(key).foregroundStyle(hovered ? Color.white : Color.ink2)
             }
             .foregroundStyle(hovered ? Color.white : Color.primary)

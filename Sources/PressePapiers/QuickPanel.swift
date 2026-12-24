@@ -368,11 +368,8 @@ struct QuickView: View {
 
     private func row(_ clip: Clip, on: Bool, number: Int?) -> some View {
         HStack(spacing: 9) {
-            AppTile(clip: clip)
+            ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, selected: on)
             ClipLabel(clip: clip, hidden: model.previewsHidden, now: state.now, selected: on, query: state.search)
-            if !model.previewsHidden, let image = Thumbnails.image(clip, store: model.store, pixels: 96) {
-                ClipThumbnail(image: image, size: CGSize(width: 40, height: 28))
-            }
             if clip.pinned { Image(systemName: "pin").font(.system(size: 11)).accessibilityLabel("Épinglé") }
             if let number, model.prefs.usesNumbers { Text("⌘\(number)").font(.system(size: 12)).foregroundStyle(on ? Color.white : Color.ink2) }
         }
@@ -393,15 +390,15 @@ struct QuickView: View {
     private func detail(_ clip: Clip) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                AppTile(clip: clip, side: 36)
+                ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 38)
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 6) {
-                        KindMark(clip: clip, hidden: model.previewsHidden, side: 16)
-                        Text(clip.named == true && !model.previewsHidden ? clip.title : clip.kind.label)
-                            .font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                    Text(clip.named == true && !model.previewsHidden ? clip.title : clip.kind.label)
+                        .font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                    HStack(spacing: 5) {
+                        SourceIcon(clip: clip)
+                        Text("Copié depuis \(clip.appName), \(When.label(for: clip.date, now: state.now))")
+                            .font(.system(size: 11)).foregroundStyle(Color.ink2).lineLimit(1)
                     }
-                    Text("Copié depuis \(clip.appName), \(When.label(for: clip.date, now: state.now))")
-                        .font(.system(size: 11)).foregroundStyle(Color.ink2).lineLimit(1)
                 }
                 Spacer()
                 Button("Modifier") { state.startEditing() }
@@ -561,7 +558,7 @@ struct QuickView: View {
                                 Button { model.removeFromStack(at: index) } label: {
                                     HStack(spacing: 5) {
                                         Text("\(index + 1)").fontWeight(.semibold)
-                                        if let icon = AppIcons.icon(for: clip) { AppIcon(image: icon, side: 16) }
+                                        ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 18)
                                         Text(model.previewsHidden ? clip.kind.label : clip.title).lineLimit(1).frame(maxWidth: 130)
                                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                                     }

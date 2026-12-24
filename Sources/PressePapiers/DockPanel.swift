@@ -151,7 +151,7 @@ struct DockView: View {
             HStack(spacing: 2) {
                 Button { copy(clip) } label: {
                     HStack(spacing: 9) {
-                        AppTile(clip: clip)
+                        ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden)
                         ClipLabel(clip: clip, hidden: model.previewsHidden, now: state.now, query: SearchQuery(state.query))
                         if state.copiedID == clip.id { Text("Copié").fontWeight(.medium) }
                     }

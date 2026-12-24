@@ -455,11 +455,12 @@ private struct ClipCard: View {
         VStack(spacing: 0) {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
             HStack(spacing: 6) {
-                AppTile(clip: clip, side: 20)
+                // Le contenu est juste au-dessus : la case ne montre que le symbole.
+                ClipTile(clip: clip, store: model.store, hidden: true, side: 22)
+                SourceIcon(clip: clip)
                 ClipOrigin(clip: clip, now: now, query: model.previewsHidden ? SearchQuery("") : query)
                 Spacer(minLength: 0)
                 if clip.pinned { Image(systemName: "pin").font(.system(size: 11)).accessibilityLabel("Épinglé") }
-                KindMark(clip: clip, hidden: model.previewsHidden, side: 15)
             }
             .foregroundStyle(Color.ink2)
             .padding(.horizontal, 12)
