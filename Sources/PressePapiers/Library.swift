@@ -390,7 +390,12 @@ struct LibraryView: View {
             Button("Empiler") { state.push() }
             Button(clips.allSatisfy(\.pinned) ? "Désépingler" : "Épingler") { state.togglePin() }
             Button("Supprimer") { state.remove() }
-            Button(model.canPaste ? "Coller dans \(model.targetName)" : "Copier pour coller avec ⌘V") { state.paste() }
+            Button { state.paste() } label: {
+                HStack(spacing: 8) {
+                    if model.canPaste, let icon = model.targetIcon { AppIcon(image: icon, side: 20) }
+                    Text(model.canPaste ? "Coller dans \(model.targetName)" : "Copier pour coller avec ⌘V")
+                }
+            }
                 .buttonStyle(.pill(.prominent, height: 36)).padding(.leading, 6)
         }
         .buttonStyle(.pill(.plain, height: 36))
@@ -450,14 +455,11 @@ private struct ClipCard: View {
         VStack(spacing: 0) {
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
             HStack(spacing: 6) {
-                if let icon = AppIcons.icon(for: clip) {
-                    AppIcon(image: icon, side: 18)
-                } else {
-                    Image(systemName: clip.kind.symbol).font(.system(size: 11))
-                }
+                AppTile(clip: clip, side: 20)
                 ClipOrigin(clip: clip, now: now, query: model.previewsHidden ? SearchQuery("") : query)
                 Spacer(minLength: 0)
                 if clip.pinned { Image(systemName: "pin").font(.system(size: 11)).accessibilityLabel("Épinglé") }
+                KindMark(clip: clip, hidden: model.previewsHidden, side: 15)
             }
             .foregroundStyle(Color.ink2)
             .padding(.horizontal, 12)

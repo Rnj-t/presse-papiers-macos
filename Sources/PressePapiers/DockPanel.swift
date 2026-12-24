@@ -151,7 +151,7 @@ struct DockView: View {
             HStack(spacing: 2) {
                 Button { copy(clip) } label: {
                     HStack(spacing: 9) {
-                        ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden)
+                        AppTile(clip: clip)
                         ClipLabel(clip: clip, hidden: model.previewsHidden, now: state.now, query: SearchQuery(state.query))
                         if state.copiedID == clip.id { Text("Copié").fontWeight(.medium) }
                     }
@@ -190,7 +190,7 @@ struct DockView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.init(top: 0, leading: 45, bottom: 8, trailing: 38))
+                .padding(.init(top: 0, leading: 49, bottom: 8, trailing: 38))
                 .accessibilityLabel("Agrandir : \(clip.title)")
             }
         }
