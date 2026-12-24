@@ -129,6 +129,11 @@ final class QuickPanel {
         panel = FloatingPanel(size: Self.size, content: QuickView(state: state, model: model))
         panel.onKey = { [weak self] in self?.handle($0) ?? false }
         panel.holdsOpen = { model.authenticating }
+        panel.onMoved = { frame in
+            let center = CGPoint(x: frame.midX, y: frame.midY)
+            guard let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? NSScreen.main else { return }
+            model.prefs.quickPanelOffset = Placement.offset(of: frame.origin, in: screen.visibleFrame)
+        }
     }
 
     var onClose: (() -> Void)? { get { panel.onClose } set { panel.onClose = newValue } }
@@ -146,8 +151,14 @@ final class QuickPanel {
         state.reset()
         let size = Placement.fit(Self.size, in: screen.visibleFrame)
         let area = screen.visibleFrame
-        let center = CGPoint(x: area.midX - size.width / 2, y: area.midY - size.height / 2)
-        panel.open(at: model.prefs.opensNearCursor ? Placement.nearMouse(size: size, visible: area, mouse: mouse) : center, size: size)
+        let origin = if model.prefs.opensNearCursor {
+            Placement.nearMouse(size: size, visible: area, mouse: mouse)
+        } else if let offset = model.prefs.quickPanelOffset {
+            Placement.restored(offset, size: size, visible: area, shadow: QuickView.shadow)
+        } else {
+            CGPoint(x: area.midX - size.width / 2, y: area.midY - size.height / 2)
+        }
+        panel.open(at: origin, size: size)
         model.unlock()
     }
 
@@ -204,6 +215,8 @@ final class QuickPanel {
 }
 
 struct QuickView: View {
+    /// Marge transparente autour du panneau, pour l'ombre du verre.
+    static let shadow: CGFloat = 30
     @ObservedObject var state: QuickState
     @ObservedObject var model: AppModel
 
@@ -211,9 +224,10 @@ struct QuickView: View {
         if model.locked {
             LockView(model: model)
                 .frame(width: 400)
+                .movesWindow()
                 .glassCard(24, tint: 0.45)
                 .padding(.top, 90)
-                .padding(30)
+                .padding(Self.shadow)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .font(.system(size: 13))
         } else {
@@ -244,7 +258,7 @@ struct QuickView: View {
             stackBar
         }
         .font(.system(size: 13))
-        .padding(30) // Place pour l'ombre du verre.
+        .padding(Self.shadow)
     }
 
     // MARK: Haut
@@ -266,6 +280,7 @@ struct QuickView: View {
             }
             round("square.grid.2x2", "Ouvrir la bibliothèque", on: false) { model.openLibrary?() }
         }
+        .movesWindow()
     }
 
     private func round(_ symbol: String, _ label: String, on: Bool, action: @escaping () -> Void) -> some View {
@@ -313,6 +328,7 @@ struct QuickView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 48)
+        .movesWindow()
     }
 
     // MARK: Contenu
@@ -403,6 +419,7 @@ struct QuickView: View {
                 RoundButton(symbol: clip.pinned ? "pin.fill" : "pin", label: clip.pinned ? "Désépingler" : "Épingler",
                             tint: clip.pinned ? .accentColor : .primary) { model.togglePin(clip) }
             }
+            .movesWindow()
             if let draft = state.draft {
                 EditForm(draft: Binding(get: { state.draft ?? draft }, set: { if state.draft != nil { state.draft = $0 } }), clip: clip,
                          pasteLabel: model.verb.lowercased(), cancel: { state.draft = nil }, save: state.saveDraft)
@@ -522,6 +539,7 @@ struct QuickView: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 38)
+        .movesWindow()
     }
 
     private func action(_ title: String, _ shortcut: ShortcutAction, run: @escaping (Clip) -> Void) -> some View {
@@ -574,6 +592,7 @@ struct QuickView: View {
         .padding(.leading, 18)
         .padding(.trailing, 8)
         .frame(height: 52)
+        .movesWindow()
         .glassCard(26, tint: 0.35)
     }
 }
