@@ -23,6 +23,8 @@ final class ClipboardMonitor {
     var onEvent: ((Event) -> Void)?
     private let board = NSPasteboard.general
     private var lastCount: Int
+    /// Lectures sans résultat de la copie en cours.
+    private var emptyReads = 0
     private var timer: Timer?
 
     static let maxBytes = 50_000_000
@@ -44,11 +46,15 @@ final class ClipboardMonitor {
     }
 
     /// À appeler après une écriture par l'app elle-même, pour ne pas l'enregistrer comme une copie.
-    func ignoreCurrentContent() { lastCount = board.changeCount }
+    func ignoreCurrentContent() {
+        lastCount = board.changeCount
+        emptyReads = 0
+    }
 
     private func check() {
         let count = board.changeCount
         guard count != lastCount else { return }
+        let previous = lastCount
         lastCount = count
         if board.accessBehavior == .alwaysDeny {
             onEvent?(.denied)
@@ -72,8 +78,14 @@ final class ClipboardMonitor {
         if var capture = read(appName: app?.localizedName ?? "App inconnue") {
             capture.isSecret = isSecret
             capture.clip.appID = app?.bundleIdentifier
+            emptyReads = 0
             onEvent?(.captured(capture))
+        } else if emptyReads < 3 {
+            // Le compteur change dès que l'autre app vide le presse-papiers, avant qu'elle écrive : relire au prochain passage.
+            emptyReads += 1
+            lastCount = previous
         } else {
+            emptyReads = 0
             onEvent?(.skipped("contenu vide, trop lourd ou non pris en charge"))
         }
     }
