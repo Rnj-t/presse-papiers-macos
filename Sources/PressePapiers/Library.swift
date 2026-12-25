@@ -396,13 +396,13 @@ struct LibraryView: View {
                     Text(model.canPaste ? "Coller dans \(model.targetName)" : "Copier pour coller avec ⌘V")
                 }
             }
-                .buttonStyle(.pill(.prominent, height: 36)).padding(.leading, 6)
+                .buttonStyle(.pill(.prominent, size: .extraLarge)).padding(.leading, 6)
         }
-        .buttonStyle(.pill(.plain, height: 36))
+        .buttonStyle(.pill(.plain, size: .extraLarge))
         .font(.system(size: 13))
         .padding(.leading, 22).padding(.trailing, 8)
         .frame(height: 52)
-        .glassCard(26, tint: 0.35)
+        .glassCard(26)
         .padding(.bottom, 24)
     }
 
@@ -414,7 +414,7 @@ struct LibraryView: View {
         .font(.system(size: 13))
         .padding(.horizontal, 16)
         .frame(height: 40)
-        .glassCard(20, tint: 0.35)
+        .glassCard(20)
         .padding(.top, 8)
     }
 }

@@ -116,7 +116,7 @@ struct MenuBarView: View {
                     Spacer()
                     ForEach([5, 15, 30], id: \.self) { minutes in
                         Button("\(minutes) min") { model.clear(lastMinutes: minutes) }
-                            .buttonStyle(.pill(height: 24))
+                            .buttonStyle(.pill(size: .regular))
                             .fixedSize()
                             .accessibilityLabel("Effacer les \(minutes) dernières minutes")
                     }
@@ -133,7 +133,7 @@ struct MenuBarView: View {
         .font(.system(size: 13))
         .padding(8)
         .frame(width: MenuBar.width)
-        .glassCard(20, tint: 0.45)
+        .glassCard(20)
         .padding(MenuBar.margin)
     }
 

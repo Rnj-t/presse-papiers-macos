@@ -48,10 +48,10 @@ struct EditForm: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: 10) {
-                Button("Annuler", action: cancel).buttonStyle(.pill(height: 36))
-                Button("Enregistrer") { save(false) }.buttonStyle(.pill(height: 36))
+                Button("Annuler", action: cancel).buttonStyle(.pill(size: .extraLarge))
+                Button("Enregistrer") { save(false) }.buttonStyle(.pill(size: .extraLarge))
                 Button { save(true) } label: { Text("Enregistrer et \(pasteLabel)").frame(maxWidth: .infinity) }
-                    .buttonStyle(.pill(.prominent, height: 36))
+                    .buttonStyle(.pill(.prominent, size: .extraLarge))
             }
             .disabled(clip.isEditable && draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
@@ -71,7 +71,7 @@ struct LockView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Button { model.unlock() } label: { Text("Déverrouiller").frame(maxWidth: .infinity) }
-                .buttonStyle(.pill(.prominent, height: 36))
+                .buttonStyle(.pill(.prominent, size: .extraLarge))
                 .disabled(model.authenticating)
                 .padding(.top, 14)
         }
