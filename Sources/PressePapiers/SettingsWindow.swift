@@ -169,6 +169,8 @@ private struct GeneralSettings: View {
         Section {
             LabeledContent {
                 Button("Désinstaller…") { Uninstaller.ask(isOldCopy: updater.isOldCopy) }
+                    // L'essai automatique retrouve le bouton par cet identifiant : son nom lu par macOS dépend de SwiftUI.
+                    .accessibilityIdentifier("desinstaller")
             } label: {
                 Text("Désinstaller Presse-papiers")
                 Text("Tu choisis de garder ou de supprimer ton historique.")

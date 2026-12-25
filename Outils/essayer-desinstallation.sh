@@ -46,7 +46,12 @@ on run argv
             if role of e is "AXButton" then set vus to vus & linefeed & (name of e) & " / " & (description of e)
           end try
           try
-            if role of e is "AXButton" and (name of e is (item 2 of argv) or description of e is (item 2 of argv)) then
+            -- Les boutons SwiftUI n'ont pas toujours de nom : les chercher aussi par leur identifiant.
+            set repere to ""
+            try
+              set repere to value of attribute "AXIdentifier" of e
+            end try
+            if role of e is "AXButton" and (name of e is (item 2 of argv) or description of e is (item 2 of argv) or repere is (item 2 of argv)) then
               ignoring application responses
                 perform action "AXPress" of e
               end ignoring
@@ -68,7 +73,7 @@ ouvrir_alerte() {
   osascript -e 'tell application "System Events" to keystroke "," using command down'
   sleep 3
   [ -e dist/reglages-bouton.png ] || montrer reglages-bouton
-  cliquer 'Désinstaller…'
+  cliquer desinstaller
   sleep 2
 }
 attendre_retrait() {
