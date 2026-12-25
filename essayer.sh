@@ -15,12 +15,21 @@ screencapture() {
   return 1
 }
 
+# Les machines GitHub mettent parfois plus de trois secondes à afficher la première fenêtre : l'attendre.
+attendre() {
+  for _ in $(seq 20); do
+    [ "$(osascript -e "tell application \"System Events\" to count windows of (first process whose unix id is $(pgrep -x PressePapiers || echo 0))" 2>/dev/null || echo 0)" != 0 ] && break
+    sleep 1
+  done
+  sleep "$1"
+}
+
 defaults write com.apple.universalaccess reduceTransparency -bool false || true
 swift Outils/ecran.swift || true
 # Le journal aide surtout après un échec.
 trap 'cat "$log"' EXIT
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg"
-sleep 4
+attendre 4
 pgrep -x PressePapiers
 screencapture -x dist/panneau-rapide.png
 
@@ -33,6 +42,10 @@ open "$app"
 sleep 2
 screencapture -x dist/panneau-dock.png
 grep 'Dock :' "$log" | tail -1
+# Au survol d'une ligne, le bouton de la pile remplace l'heure et l'app.
+swift Outils/survoler.swift 800 490 && sleep 1
+screencapture -x dist/panneau-dock-survol.png
+swift Outils/survoler.swift 10 10
 
 for _ in $(seq 15); do grep -q 'Vercors' "$history" && break; sleep 1; done
 grep -q 'Vercors' "$history" && echo "Texte de l'image lu"
@@ -74,7 +87,7 @@ sleep 1
 capture() {
   echo "Écran : $1"
   open "$app" --args --demo --fond "$PWD/Outils/fond.svg" "${@:2}"
-  sleep 3
+  attendre 3
   screencapture -x "dist/$1.png"
   pkill -x PressePapiers
   sleep 1
@@ -92,3 +105,11 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
+<<<<<<< HEAD
+=======
+# TEMPORAIRE : captures dans le journal, le temps de les comparer à la maquette. À retirer avant de fusionner.
+for i in panneau-rapide panneau-dock panneau-dock-survol fichiers bibliotheque bibliotheque-fichiers reglages-general reglages-confidentialite bienvenue verrou barre-des-menus; do
+  sips -s format jpeg -s formatOptions 70 "dist/$i.png" --out "/tmp/$i.jpg" >/dev/null
+  echo "DEBUT $i"; base64 -b 4000 -i "/tmp/$i.jpg"; echo "FIN $i"
+done
+>>>>>>> 4b631c2 (Attend la première fenêtre avant chaque capture)

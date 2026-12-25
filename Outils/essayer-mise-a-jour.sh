@@ -35,19 +35,6 @@ avant=$(exigence)
 grep -q 'certificate' <<< "$avant"
 open "$app"; sleep 4
 
-# TEMPORAIRE : la copie d'essai a manqué une fois dans l'historique. Répéter pour trouver pourquoi.
-historique="$HOME/Library/Application Support/Presse-papiers"
-for i in 1 2 3 4 5 6; do
-  echo "$(date -u +%T) copie $i"
-  printf "Repetition $i." | pbcopy; sleep 2
-  grep -rq "Repetition $i\." "$historique" && echo "copie $i avant l'arrêt : oui" || echo "copie $i avant l'arrêt : NON"
-  kill -TERM "$(processus)"; sleep 3
-  grep -rq "Repetition $i\." "$historique" && echo "copie $i après l'arrêt : oui" || echo "copie $i après l'arrêt : NON"
-  processus && echo "encore ouverte"
-  rm -rf "$app"; ditto "$essai/1001/Presse-papiers.app" "$app"
-  open "$app"; echo "$(date -u +%T) ouverte"; sleep 4
-done
-
 printf 'Copie avant la mise à jour' | pbcopy; sleep 2
 remplacer 1002
 [ "$(numero)" = 1002 ]
