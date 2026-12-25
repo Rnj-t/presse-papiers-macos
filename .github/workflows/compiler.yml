@@ -2,7 +2,8 @@ name: Compiler
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    # Ces fichiers ne changent pas l'app : inutile de publier une version.
+    paths-ignore: ["**.md", "Captures/**", ".github/**"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -58,7 +59,17 @@ jobs:
         run: |
           version=$(plutil -extract CFBundleShortVersionString raw Ressources/Info.plist)
           ditto -c -k --keepParent dist/Presse-papiers.app dist/Presse-papiers.zip
-          gh release create "v$version-$NUMERO" dist/Presse-papiers.zip --target "$GITHUB_SHA" --title "$version ($NUMERO)" --generate-notes --latest
+          # La note reprend le titre de la pull request, sans son numéro : l'écrire pour les utilisateurs.
+          nouveaute=$(git log -1 --format=%s | sed -E 's/ \(#[0-9]+\)$//')
+          page="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          cat > dist/note.md <<FIN
+          - $nouveaute.
+
+          Pour installer : télécharge \`Presse-papiers.zip\` ci-dessous, puis suis les étapes de la [présentation]($page#installer). Si l'app est déjà installée, elle se met à jour toute seule.
+
+          [Détail du changement]($page/commit/$GITHUB_SHA)
+          FIN
+          gh release create "v$version-$NUMERO" dist/Presse-papiers.zip --target "$GITHUB_SHA" --title "$version ($NUMERO)" --notes-file dist/note.md --latest
       - name: Rappeler le secret manquant
         if: github.ref == 'refs/heads/main' && steps.signature.outputs.publiable != 'oui'
         run: echo "::warning::Le secret CERTIFICAT est absent. L'app est compilée et essayée, mais pas publiée."
