@@ -140,7 +140,12 @@ jobs:
 
           [Détail du changement]($page/commit/$GITHUB_SHA)
           FIN
-          gh release create "v$version-$NUMERO" dist/Presse-papiers.zip --target "$GITHUB_SHA" --title "$version ($NUMERO)" --notes-file dist/note.md --latest
+          # L'envoi du fichier échoue parfois chez GitHub. « gh » retire alors la version incomplète : recommencer.
+          for essai in 1 2 3; do
+            gh release create "v$version-$NUMERO" dist/Presse-papiers.zip --target "$GITHUB_SHA" --title "$version ($NUMERO)" --notes-file dist/note.md --latest && exit 0
+            sleep $((essai * 10))
+          done
+          exit 1
       - name: Rappeler le secret manquant
         if: steps.signature.outputs.publiable != 'oui'
         run: echo "::warning::Le secret CERTIFICAT est absent. L'app est compilée et essayée, mais pas publiée."

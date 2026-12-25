@@ -278,7 +278,8 @@ private struct PrivacySettings: View {
         Section {
             Option("Masquer les aperçus", "À activer avant de partager ton écran. Le bouton en forme d’œil du panneau rapide fait la même chose.",
                    $model.prefs.previewsHidden)
-            Option("Demander Touch ID", "Avant d’afficher l’historique, dans tous les écrans de l’app. Le mot de passe de ta session marche aussi.",
+            Option("Demander Touch ID", "Avant d’afficher l’historique dans l’app. Le mot de passe de ta session marche aussi. L’historique est caché, pas chiffré : "
+                   + "un autre programme de ta session peut lire ses fichiers.",
                    Binding(get: { model.prefs.requiresUnlock }, set: { model.setRequiresUnlock($0) }))
         }
         Section {
