@@ -132,7 +132,7 @@ struct DockView: View {
                 ForEach(sections) { section in
                     Text(section.title)
                         .font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.ink2)
-                        .padding(.init(top: 20, leading: 8, bottom: 8, trailing: 8))
+                        .padding(.init(top: 14, leading: 8, bottom: 10, trailing: 8))
                     ForEach(section.clips) { row($0) }
                 }
                 if sections.isEmpty {
@@ -146,35 +146,12 @@ struct DockView: View {
     }
 
     private func row(_ clip: Clip) -> some View {
-        let stacked = model.stack.ids.contains(clip.id)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Button { copy(clip) } label: {
-                    HStack(spacing: 14) {
-                        ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden)
-                        ClipLabel(clip: clip, hidden: model.previewsHidden, now: state.now, query: SearchQuery(state.query), spacing: 4)
-                        if state.copiedID == clip.id { Text("Copié").fontWeight(.medium) }
-                    }
-                    .padding(.horizontal, 8)
-                    .frame(height: 56)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Button { model.toggleInStack(clip) } label: {
-                    Image(systemName: "square.stack.3d.up")
-                        .foregroundStyle(stacked ? Color.accentColor : Color.ink2)
-                        .frame(width: 28, height: 28)
-                        .background(Color.primary.opacity(stacked ? 0.075 : 0), in: Circle())
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .help(stacked ? "Retirer de la pile" : "Ajouter à la pile")
-                .accessibilityLabel(stacked ? "Retirer de la pile" : "Ajouter à la pile")
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            DockRow(clip: clip, model: model, now: state.now, query: SearchQuery(state.query), copied: state.copiedID == clip.id) { copy(clip) }
             if clip.kind == .image, !model.previewsHidden, let image = Thumbnails.image(clip, store: model.store, pixels: 700) {
                 Button { state.zoomed = clip } label: {
                     Color.clear
-                        .frame(height: 132)
+                        .frame(height: 128)
                         .overlay { Image(nsImage: image).resizable().scaledToFill() }
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
@@ -190,7 +167,7 @@ struct DockView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.init(top: 0, leading: 54, bottom: 16, trailing: 40))
+                .padding(.init(top: 0, leading: 54, bottom: 6, trailing: 8))
                 .accessibilityLabel("Agrandir : \(clip.title)")
             }
         }
@@ -224,5 +201,77 @@ struct DockView: View {
     private func copy(_ clip: Clip) {
         model.copy([clip])
         state.copiedID = clip.id
+    }
+}
+
+/// Une copie sur une ligne : type, titre, puis heure et app d'origine. Au survol, le bouton de la pile prend leur place.
+private struct DockRow: View {
+    let clip: Clip
+    @ObservedObject var model: AppModel
+    let now: Date
+    let query: SearchQuery
+    let copied: Bool
+    let copy: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        let stacked = model.stack.ids.contains(clip.id)
+        let hidden = model.previewsHidden
+        let showsStack = hovered || stacked
+        let stackLabel = stacked ? "Retirer de la pile" : "Empiler"
+        Button(action: copy) {
+            HStack(spacing: 14) {
+                ClipTile(clip: clip, store: model.store, hidden: hidden)
+                VStack(alignment: .leading, spacing: 2) {
+                    highlighted(hidden ? "••••••••••••" : clip.title, words: hidden ? [] : query.words).fontWeight(.medium)
+                    if let note { highlighted(note, words: query.words).font(.system(size: 11)).foregroundStyle(Color.ink2) }
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if copied {
+                    Text("Copié").fontWeight(.medium).padding(.trailing, showsStack ? 32 : 0)
+                } else {
+                    HStack(spacing: 8) {
+                        Text(When.short(for: clip.date, now: now, grouped: !clip.pinned)).font(.system(size: 11)).foregroundStyle(Color.ink2)
+                        SourceIcon(clip: clip)
+                    }
+                    .fixedSize()
+                    .frame(minWidth: 28, alignment: .trailing)
+                    .opacity(showsStack ? 0 : 1)
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 48)
+            .background(Color.primary.opacity(hovered ? 0.075 : 0), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(origin)
+        .accessibilityHint(origin)
+        .accessibilityAction(named: Text(stackLabel)) { model.toggleInStack(clip) }
+        .overlay(alignment: .trailing) {
+            Button { model.toggleInStack(clip) } label: {
+                Image(systemName: "square.stack.3d.up")
+                    .foregroundStyle(stacked ? Color.accentColor : Color.ink2)
+                    .frame(width: 28, height: 28)
+                    .background(Color.primary.opacity(stacked ? 0.075 : 0), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(stackLabel)
+            .accessibilityLabel(stackLabel)
+            .padding(.trailing, 4)
+            .opacity(showsStack ? 1 : 0)
+        }
+        .onHover { hovered = $0 }
+    }
+
+    private var origin: String { "\(clip.appName), \(When.label(for: clip.date, now: now))" }
+
+    /// Deuxième ligne, seulement quand elle apprend quelque chose de plus que l'app et l'heure.
+    private var note: String? {
+        if clip.isSecret { return "Effacé après 30 secondes" }
+        guard !model.previewsHidden, let line = query.imageLine(in: clip) else { return nil }
+        return "Dans l’image : \(line)"
     }
 }

@@ -84,6 +84,15 @@ public struct SearchQuery: Sendable {
 }
 
 public enum When {
+    /// Forme courte pour une liste classée par date : « 2 min », « 17 h 20 » ou « jeu. 17 déc. »
+    /// Hors de son groupe « Hier », une date d'hier garde son jour.
+    public static func short(for date: Date, now: Date, grouped: Bool = true, calendar: Calendar = .french) -> String {
+        let text = Self.label(for: date, now: now, calendar: calendar)
+        if text.hasPrefix("il y a ") { return String(text.dropFirst("il y a ".count)) }
+        if grouped, text.hasPrefix("hier, ") { return String(text.dropFirst("hier, ".count)) }
+        return text
+    }
+
     /// « il y a 2 min », « hier, 17 h 20 » ou « jeu. 17 déc. »
     public static func label(for date: Date, now: Date, calendar: Calendar = .french) -> String {
         let days = calendar.daysBetween(date, now)

@@ -169,10 +169,9 @@ struct ClipLabel: View {
     let now: Date
     var selected = false
     var query = SearchQuery("")
-    var spacing: CGFloat = 2
 
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
+        VStack(alignment: .leading, spacing: 2) {
             highlighted(hidden ? "••••••••••••" : clip.title, words: hidden ? [] : query.words).fontWeight(.medium)
             HStack(spacing: 6) {
                 SourceIcon(clip: clip)
