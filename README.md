@@ -23,7 +23,7 @@ Ensuite, l'app installe elle-même ses mises à jour quand elle ne sert pas. Cel
 ## Tes données
 
 - **L'app enregistre ce que tu copies**, sauf ce que les autres apps marquent comme confidentiel et les apps que tu exclus. Un mot de passe copié depuis une app qui ne le signale pas est donc enregistré.
-- L'historique reste sur ton Mac, dans `~/Library/Application Support/Presse-papiers`. Seule ta session peut le lire, mais **il n'est pas chiffré par l'app**.
+- L'historique reste sur ton Mac, dans `~/Library/Application Support/Presse-papiers`. Seule ta session peut le lire, mais **il n'est pas chiffré par l'app** : un programme lancé dans ta session peut le lire, même avec l'option « Demander Touch ID », qui le cache seulement à l'écran.
 - La seule connexion de l'app va vers GitHub, pour chercher et télécharger les mises à jour. Rien n'est envoyé sur toi ni sur tes copies.
 - Pour montrer la première page des PDF copiés, l'app lit ces fichiers. macOS peut demander ton accord pour le Bureau, Documents ou Téléchargements. Si tu refuses, une icône PDF la remplace.
 - Le journal `~/Library/Logs/Presse-papiers.log` ne contient jamais le contenu des copies.
