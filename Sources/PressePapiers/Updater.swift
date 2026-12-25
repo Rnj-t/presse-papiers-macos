@@ -49,7 +49,7 @@ final class Updater: ObservableObject {
     }
 
     /// Vrai si cette app est une ancienne copie rangée par une mise à jour, que macOS a lancée à la place de celle d'Applications.
-    private var isOldCopy: Bool { Bundle.main.bundleURL.path.hasPrefix(folder.path + "/") }
+    var isOldCopy: Bool { Bundle.main.bundleURL.path.hasPrefix(folder.path + "/") }
 
     /// Jusqu'à la version 0.3 (13), le script laissait l'ancienne app dans ce dossier, et macOS pouvait la lancer.
     /// Appelé une fois le remplacement terminé : le script n'en a plus besoin.

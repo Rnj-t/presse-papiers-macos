@@ -43,6 +43,8 @@ jobs:
         run: ./essayer.sh
       - name: Essayer la mise à jour
         run: Outils/essayer-mise-a-jour.sh
+      - name: Essayer la désinstallation
+        run: Outils/essayer-desinstallation.sh
       # Publiées même après un échec, pour voir ce qui ne va pas.
       - name: Publier les captures
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}

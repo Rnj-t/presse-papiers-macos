@@ -11,7 +11,7 @@ cp "$(swift build -c release --arch arm64 --show-bin-path)/PressePapiers" "$app/
 cp Ressources/Info.plist "$app/Contents/"
 # Le numéro de compilation distingue deux versions qui portent le même nom.
 plutil -replace CFBundleVersion -string "${NUMERO:-1}" "$app/Contents/Info.plist"
-cp Ressources/AppIcon.icns Ressources/remplacer.sh "$app/Contents/Resources/"
+cp Ressources/AppIcon.icns Ressources/remplacer.sh Ressources/desinstaller.sh "$app/Contents/Resources/"
 
 # Avec un certificat, macOS garde les autorisations d'une version à l'autre, et l'app accepte de se mettre à jour.
 # SIGNATURE : l'empreinte du certificat à utiliser. Sinon, un certificat « Apple Development » s'il existe.

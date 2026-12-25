@@ -166,6 +166,14 @@ private struct GeneralSettings: View {
                 if let note { Text(note) }
             }
         }
+        Section {
+            LabeledContent {
+                Button("Désinstaller…") { Uninstaller.ask(isOldCopy: updater.isOldCopy) }
+            } label: {
+                Text("Désinstaller Presse-papiers")
+                Text("Tu choisis de garder ou de supprimer ton historique.")
+            }
+        }
     }
 
     private var note: String? {
