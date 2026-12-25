@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 final class MenuBar {
     static let margin: CGFloat = 24
-    static let width: CGFloat = 366
+    static let width: CGFloat = 352
     static let size = CGSize(width: width + 2 * margin, height: 660)
     private let model: AppModel
     private let state = DockState()
@@ -173,7 +173,6 @@ private struct MenuRow: View {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).frame(width: 14).opacity(checked ? 1 : 0)
                 }
                 Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                if let tile { SourceIcon(clip: tile.clip, side: 18) }
                 Text(key).foregroundStyle(hovered ? Color.white : Color.ink2)
             }
             .foregroundStyle(hovered ? Color.white : Color.primary)
