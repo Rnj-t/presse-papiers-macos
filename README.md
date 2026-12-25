@@ -28,6 +28,23 @@ Ensuite, l'app installe elle-même ses mises à jour quand elle ne sert pas. Cel
 - Pour montrer la première page des PDF copiés, l'app lit ces fichiers. macOS peut demander ton accord pour le Bureau, Documents ou Téléchargements. Si tu refuses, une icône PDF la remplace.
 - Le journal `~/Library/Logs/Presse-papiers.log` ne contient jamais le contenu des copies.
 
+## Désinstaller
+
+Dans l'app : Réglages, Général, « Désinstaller… ». L'app se ferme et va dans la corbeille, ses autorisations et son ouverture à la connexion sont retirées. Tu choisis de garder ou de supprimer ton historique et tes réglages. **« Tout supprimer » est définitif** : l'historique ne passe pas par la corbeille.
+
+À la main, si l'app ne s'ouvre plus ou si ta version n'a pas ce bouton :
+
+1. Désactive « Ouvrir à la connexion » dans Réglages, Général, puis quitte l'app avec ⌘Q. Si elle ne s'ouvre plus, retire-la dans Réglages Système, Général, Ouverture.
+2. Dans Réglages Système, Confidentialité et sécurité, retire Presse-papiers des autorisations accordées.
+3. Mets `Presse-papiers` à la corbeille depuis Applications.
+4. Pour effacer aussi tes données, ouvre le Finder, fais ⇧⌘G et supprime :
+   - `~/Library/Application Support/Presse-papiers` : l'historique ;
+   - `~/Library/Application Support/Presse-papiers-mises-a-jour` : les mises à jour téléchargées ;
+   - `~/Library/Preferences/app.pressepapiers.mac.plist` : les réglages ;
+   - `~/Library/Logs/Presse-papiers.log` : le journal.
+
+Si tu publies ta propre version, garde `~/Library/Application Support/Presse-papiers-signature` : ce dossier contient l'original de ton certificat. L'app n'y touche jamais.
+
 ## Développer
 
 - `Sources/Noyau` : la logique, sans interface. Testée par `swift test`, aussi sous Linux.
