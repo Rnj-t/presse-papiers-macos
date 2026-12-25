@@ -105,11 +105,3 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
-<<<<<<< HEAD
-=======
-# TEMPORAIRE : captures dans le journal, le temps de les comparer à la maquette. À retirer avant de fusionner.
-for i in panneau-rapide panneau-dock panneau-dock-survol fichiers bibliotheque bibliotheque-fichiers reglages-general reglages-confidentialite bienvenue verrou barre-des-menus; do
-  sips -s format jpeg -s formatOptions 70 "dist/$i.png" --out "/tmp/$i.jpg" >/dev/null
-  echo "DEBUT $i"; base64 -b 4000 -i "/tmp/$i.jpg"; echo "FIN $i"
-done
->>>>>>> 4b631c2 (Attend la première fenêtre avant chaque capture)
