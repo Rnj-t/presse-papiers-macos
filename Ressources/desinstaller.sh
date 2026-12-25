@@ -10,7 +10,7 @@ journal="$bibliotheque/Logs/Presse-papiers.log"
 renoncer() {
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) désinstallation : $1" >> "$journal"
   osascript -e 'on run argv' -e 'display alert "Presse-papiers n’a pas été désinstallé" message (item 1 of argv)' -e 'end run' \
-    "$1 Ton historique et tes réglages sont intacts." >/dev/null 2>&1 &
+    "$1 Ton historique et tes réglages sont intacts. ${retire:-}" >/dev/null 2>&1 &
   exit 1
 }
 
@@ -22,8 +22,13 @@ fi
 
 # L'app enregistre l'historique en quittant : attendre, sinon elle recréerait ses fichiers.
 for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
-if kill -0 "$pid" 2>/dev/null; then renoncer "L’app ne s’est pas fermée."; fi
+if kill -0 "$pid" 2>/dev/null; then
+  retire="L’ouverture à la connexion a pu être désactivée : vérifie-la dans les réglages de l’app."
+  renoncer "L’app ne s’est pas fermée."
+fi
 
+# Déjà retirées si la suite échoue : l'alerte le dit.
+retire="Les autorisations et l’ouverture à la connexion ont pu être retirées : redonne-les dans les réglages de l’app."
 # Avant la corbeille : macOS ne retrouve plus les autorisations d'une app absente.
 tccutil reset All "$identifiant" >/dev/null 2>&1
 

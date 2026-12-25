@@ -81,7 +81,7 @@ attendre_retrait() {
   sleep 3
   [ ! -e "$app" ]
   if processus; then echo "L'app tourne encore." >&2; exit 1; fi
-  ls "$corbeille" | grep -q Presse-papiers
+  compgen -G "$corbeille/Presse-papiers*" >/dev/null
   [ ! -e "$support/Presse-papiers-mises-a-jour" ]
   [ ! -e "$journal" ]
   [ -s "$certificat" ]

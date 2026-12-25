@@ -37,12 +37,12 @@ enum Uninstaller {
     private static func run(erasing: Bool) {
         do {
             guard let script = Bundle.main.url(forResource: "desinstaller", withExtension: "sh") else { throw CocoaError(.fileNoSuchFile) }
-            // Hors de l'app, qui va partir dans la corbeille. macOS vide ce dossier temporaire tout seul.
-            let copy = FileManager.default.temporaryDirectory.appendingPathComponent("desinstaller-\(UUID().uuidString).sh")
-            try FileManager.default.copyItem(at: script, to: copy)
+            // Lu maintenant et transmis à bash : l'app, qui contient le script, va partir dans la corbeille.
+            let content = try String(contentsOf: script, encoding: .utf8)
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/bash")
-            process.arguments = [copy.path, String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath, erasing ? "tout" : "garder"]
+            process.arguments = ["-c", content, "desinstaller.sh", String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath,
+                                 erasing ? "tout" : "garder"]
             process.standardInput = FileHandle.nullDevice
             process.standardOutput = FileHandle.nullDevice
             process.standardError = FileHandle.nullDevice
