@@ -94,4 +94,6 @@ capture bienvenue --ecran bienvenue
 capture verrou --verrou
 # TEMPORAIRE : dix ouvertures de chaque écran de réglages, pour trouver un arrêt vu une fois.
 for i in $(seq 10); do for e in confidentialite autorisations raccourcis reglages; do capture "repete-$e" --ecran "$e"; done; done
+sips -s format jpeg -s formatOptions 70 dist/fichiers.png --out /tmp/fichiers.jpg >/dev/null
+echo "DEBUT fichiers"; base64 -b 4000 -i /tmp/fichiers.jpg; echo "FIN fichiers"
 cat "$log"
