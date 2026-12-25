@@ -25,6 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                       appropriateFor: nil, create: true)
             let store = try Demo.isOn ? Demo.makeStore()
                 : HistoryFile(folder: support.appendingPathComponent("Presse-papiers", isDirectory: true))
+            guard reserve(store) else {
+                explainOtherCopy()
+                NSApp.terminate(nil)
+                return
+            }
             model = try AppModel(store: store)
             updater = Updater(folder: support.appendingPathComponent("Presse-papiers-mises-a-jour", isDirectory: true))
         } catch {
@@ -53,6 +58,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Une version sans réglages a pu servir avant celle-ci : ne pas refaire l'accueil.
             if model.history.clips.isEmpty { showWelcome() } else { PreferencesStore.save(model.prefs) }
         }
+    }
+
+    /// Une copie qui vient de quitter met parfois un instant à libérer l'historique.
+    private func reserve(_ store: HistoryFile) -> Bool {
+        for _ in 0..<15 {
+            if store.reserve() { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return false
+    }
+
+    private func explainOtherCopy() {
+        Log.write("une autre copie de l'app est déjà ouverte, celle-ci se ferme")
+        let own = ProcessInfo.processInfo.processIdentifier
+        let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .first { $0.processIdentifier != own }
+        let alert = NSAlert()
+        alert.messageText = "Presse-papiers est déjà ouvert"
+        alert.informativeText = "Une autre copie de l’app utilise ton historique"
+            + (other?.bundleURL.map { " :\n\($0.path)" } ?? ".") + "\n\nCelle-ci va se fermer. Garde une seule copie, dans Applications."
+        NSApp.activate()
+        alert.runModal()
     }
 
     /// Une app fermée par un signal, avec « killall » par exemple, doit quitter normalement, pour enregistrer l'historique.

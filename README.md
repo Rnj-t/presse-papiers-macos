@@ -36,7 +36,7 @@ Ensuite, l'app installe elle-même ses mises à jour quand elle ne sert pas. Cel
 
 Chaque pull request est testée, compilée et essayée par GitHub. Chaque envoi sur `main` publie en plus une version numérotée, comme `v0.2-57`, que les apps installées récupèrent.
 
-**Signature.** Toutes les versions sont signées par le même certificat, gardé dans le secret GitHub `CERTIFICAT`. L'app refuse une mise à jour signée autrement. Pour publier sa propre version : lancer une fois `Outils/creer-certificat.sh`, coller le résultat dans ce secret, et changer l'adresse du dépôt dans `Updater.swift`.
+**Signature.** Toutes les versions sont signées par le même certificat, gardé dans le secret `CERTIFICAT` de l'environnement GitHub « publication ». Seul le travail qui publie y a accès, après les essais. L'app refuse une mise à jour signée autrement. Pour publier sa propre version : lancer une fois `Outils/creer-certificat.sh`, créer l'environnement « publication », réservé à `main`, y coller le résultat dans ce secret, et changer l'adresse du dépôt dans `Updater.swift`.
 
 ## Licence
 

@@ -58,7 +58,7 @@ final class AppModel: ObservableObject {
         self.prefs = prefs
         locked = prefs.requiresUnlock || Demo.isLocked
         history = try store.load()
-        try store.cleanImages(keeping: history.imageFiles)
+        cleanImages()
         prune()
 
         monitor.preferences = { [weak self] in self?.prefs ?? Preferences() }
@@ -447,9 +447,17 @@ final class AppModel: ObservableObject {
     func saveNow() {
         do {
             try store.save(history)
-            try store.cleanImages(keeping: history.imageFiles)
         } catch {
             fail("Historique non enregistré", error)
+            return
+        }
+        cleanImages()
+    }
+
+    /// Une image inutile qui reste sur le disque ne doit ni bloquer l'app, ni passer pour un historique non enregistré.
+    private func cleanImages() {
+        do { try store.cleanImages(keeping: history.imageFiles) } catch {
+            Log.write("image inutile non supprimée : \((error as NSError).code)")
         }
     }
 }
