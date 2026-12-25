@@ -75,7 +75,8 @@ final class ClipboardMonitor {
             onEvent?(.skipped("contenu confidentiel"))
             return
         }
-        if var capture = read(appName: app?.localizedName ?? "App inconnue") {
+        // Sans types, la copie n'est pas encore écrite : la lire maintenant pourrait manquer sa marque confidentielle.
+        if !types.isEmpty, var capture = read(appName: app?.localizedName ?? "App inconnue") {
             capture.isSecret = isSecret
             capture.clip.appID = app?.bundleIdentifier
             emptyReads = 0
