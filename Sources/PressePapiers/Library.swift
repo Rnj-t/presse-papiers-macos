@@ -129,7 +129,7 @@ final class LibraryWindow: ContentWindow {
     init(model: AppModel) {
         self.model = model
         state = LibraryState(model: model)
-        super.init(title: "Bibliothèque", size: CGSize(width: 1220, height: 784), minSize: CGSize(width: 820, height: 480),
+        super.init(title: "Bibliothèque", size: CGSize(width: 1288, height: 812), minSize: CGSize(width: 820, height: 480),
                    name: "bibliotheque", content: LibraryView(state: state, model: model))
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === self.window else { return event }
@@ -234,7 +234,7 @@ struct LibraryView: View {
                 }
             }
         }
-        .navigationSplitViewColumnWidth(min: 200, ideal: 224, max: 300)
+        .navigationSplitViewColumnWidth(min: 200, ideal: 236, max: 300)
         .safeAreaInset(edge: .bottom) {
             Button { model.openSettings?() } label: {
                 Label("Réglages…", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, alignment: .leading)
@@ -299,7 +299,7 @@ struct LibraryView: View {
     }
 
     private func grid(_ sections: [ClipSection]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 14)], alignment: .leading, spacing: 14) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 20)], alignment: .leading, spacing: 20) {
             ForEach(sections) { section in
                 Section {
                     ForEach(section.clips) { card($0) }
@@ -308,7 +308,7 @@ struct LibraryView: View {
                 }
             }
         }
-        .padding(.init(top: 8, leading: 22, bottom: 84, trailing: 22))
+        .padding(.init(top: 10, leading: 28, bottom: 104, trailing: 28))
     }
 
     @ViewBuilder
@@ -384,7 +384,7 @@ struct LibraryView: View {
 
     private var actions: some View {
         let clips = state.selected
-        return HStack(spacing: 2) {
+        return HStack(spacing: 4) {
             Text(clips.count > 1 ? "\(clips.count) éléments" : "1 élément").fontWeight(.semibold).padding(.trailing, 10)
             Button("Copier") { state.copy() }
             Button("Empiler") { state.push() }
@@ -400,10 +400,10 @@ struct LibraryView: View {
         }
         .buttonStyle(.pill(.plain, height: 36))
         .font(.system(size: 13))
-        .padding(.leading, 18).padding(.trailing, 6)
-        .frame(height: 48)
-        .glassCard(24, tint: 0.35)
-        .padding(.bottom, 18)
+        .padding(.leading, 22).padding(.trailing, 8)
+        .frame(height: 52)
+        .glassCard(26, tint: 0.35)
+        .padding(.bottom, 24)
     }
 
     private var toast: some View {
@@ -463,11 +463,13 @@ private struct ClipCard: View {
                 if clip.pinned { Image(systemName: "pin").font(.system(size: 11)).accessibilityLabel("Épinglé") }
             }
             .foregroundStyle(Color.ink2)
-            .padding(.horizontal, 12)
-            .frame(height: 32)
+            .padding(.leading, 16)
+            .padding(.trailing, 12)
+            .padding(.bottom, 4)
+            .frame(height: 40)
         }
         .font(.system(size: 13))
-        .frame(height: 158)
+        .frame(height: 172)
         .background(Color(nsColor: .controlBackgroundColor))
         .clipShape(shape)
         .overlay { selected ? shape.strokeBorder(Color.accentColor, lineWidth: 3) : shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 1) }
@@ -475,7 +477,7 @@ private struct ClipCard: View {
             if selected {
                 Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 20, height: 20).background(Color.accentColor, in: Circle())
-                    .overlay(Circle().stroke(.white, lineWidth: 1.5)).padding(9)
+                    .overlay(Circle().stroke(.white, lineWidth: 1.5)).padding(12)
             }
         }
         .shadow(color: .black.opacity(0.06), radius: 1.5, y: 1)
@@ -490,7 +492,7 @@ private struct ClipCard: View {
             Color.clear.overlay { Image(nsImage: image).resizable().scaledToFill() }.accessibilityLabel(clip.title)
         } else if let color = clip.color {
             color.overlay(alignment: .topLeading) {
-                Text(clip.title).font(.system(size: 17)).foregroundStyle(clip.isLightColor ? Color.black : .white).padding(14)
+                Text(clip.title).font(.system(size: 17)).foregroundStyle(clip.isLightColor ? Color.black : .white).padding(16)
             }
         } else if let kind = clip.fileKind {
             VStack(spacing: 6) {
@@ -518,7 +520,7 @@ private struct ClipCard: View {
     private func text(_ string: String) -> some View {
         highlighted(string, words: model.previewsHidden ? [] : query.words)
             .font(clip.kind == .code ? .system(size: 11, design: .monospaced) : .system(size: 13))
-            .lineSpacing(2)
-            .padding(.horizontal, 14).padding(.top, 12)
+            .lineSpacing(3)
+            .padding(.horizontal, 16).padding(.top, 16)
     }
 }

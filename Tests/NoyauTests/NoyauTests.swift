@@ -92,6 +92,15 @@ struct NoyauTests {
         #expect(label(at(17, 10, 0, year: 2025)) == "mer. 17 déc. 2025")
     }
 
+    @Test func shortDates() {
+        func short(_ d: Date, grouped: Bool = true) -> String { When.short(for: d, now: now, grouped: grouped, calendar: calendar) }
+        #expect(short(now) == "à l’instant")
+        #expect(short(at(22, 18, 24)) == "2 min")
+        #expect(short(at(21, 17, 5)) == "17 h 05")
+        #expect(short(at(21, 17, 5), grouped: false) == "hier, 17 h 05")
+        #expect(short(at(17, 10, 0)) == "jeu. 17 déc.")
+    }
+
     @Test func sections() {
         var pinned = text("épinglé", date: at(1, 8, 0)); pinned.pinned = true
         let clips = [text("a"), text("b", date: at(21, 9, 0)), text("c", date: at(17, 9, 0)), text("d", date: at(1, 9, 0)), pinned]

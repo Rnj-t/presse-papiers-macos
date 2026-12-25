@@ -10,7 +10,7 @@ func panel() -> CGRect? {
     return windows.lazy
         .filter { $0[kCGWindowOwnerPID as String] as? Int32 == pid }
         .compactMap { ($0[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) } }
-        .first { $0.width == 860 }
+        .first { $0.width == 900 }
 }
 
 func mouse(_ type: CGEventType, _ point: CGPoint) {
@@ -28,7 +28,7 @@ guard let height = panel()?.height else { fail("panneau rapide introuvable") }
 /// Le point est mesuré depuis le coin en haut à gauche de la fenêtre.
 let places: [(name: String, point: CGPoint, moves: Bool)] = [
     ("loupe", CGPoint(x: 57, y: 56), true),
-    ("bas du panneau", CGPoint(x: 600, y: height - 111), true),
+    ("bas du panneau", CGPoint(x: 600, y: height - 119), true),
     ("pile", CGPoint(x: 62, y: height - 56), true),
     ("champ de recherche", CGPoint(x: 300, y: 56), false),
     ("liste", CGPoint(x: 200, y: 260), false)

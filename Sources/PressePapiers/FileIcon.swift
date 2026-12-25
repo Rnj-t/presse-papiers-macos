@@ -79,6 +79,39 @@ extension FileKind.Family {
     }
 }
 
+/// Pour la barre des menus : une page au trait et l'extension, dans la couleur du texte comme les autres symboles.
+struct FileGlyph: View {
+    let kind: FileKind
+    let side: CGFloat
+
+    var body: some View {
+        // Le dessin est décrit sur une grille de 32.
+        let unit = side / 32
+        let text = kind.ext.uppercased().prefix(4)
+        ZStack {
+            Self.page.applying(CGAffineTransform(scaleX: unit, y: unit))
+                .stroke(style: StrokeStyle(lineWidth: 1.7 * unit, lineCap: .round, lineJoin: .round))
+            Text(text)
+                .font(.system(size: (text.count > 3 ? 8.4 : 10) * unit, weight: .bold))
+                .fixedSize()
+                .position(x: 16 * unit, y: 22.6 * unit)
+        }
+        .frame(width: side, height: side)
+    }
+
+    private static let page = Path { path in
+        path.move(to: CGPoint(x: 9, y: 15))
+        path.addLine(to: CGPoint(x: 9, y: 7))
+        path.addArc(tangent1End: CGPoint(x: 9, y: 5), tangent2End: CGPoint(x: 18.5, y: 5), radius: 2)
+        path.addLine(to: CGPoint(x: 18.5, y: 5))
+        path.addLine(to: CGPoint(x: 23, y: 9.5))
+        path.addLine(to: CGPoint(x: 23, y: 15))
+        path.move(to: CGPoint(x: 18.5, y: 5))
+        path.addLine(to: CGPoint(x: 18.5, y: 9.5))
+        path.addLine(to: CGPoint(x: 23, y: 9.5))
+    }
+}
+
 /// Aperçu d'un ou de plusieurs fichiers : grande icône, nom et taille.
 struct FilePreview: View {
     let clip: Clip

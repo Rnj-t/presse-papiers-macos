@@ -118,7 +118,7 @@ final class QuickState: ObservableObject {
 
 @MainActor
 final class QuickPanel {
-    static let size = CGSize(width: 860, height: 712)
+    static let size = CGSize(width: 900, height: 832)
     private let model: AppModel
     private let state: QuickState
     private let panel: FloatingPanel
@@ -236,7 +236,7 @@ struct QuickView: View {
     }
 
     private var unlocked: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 14) {
             header
             if model.paused {
                 Notice(text: "En pause. Tes nouvelles copies ne sont pas enregistrées.", button: "Reprendre") { model.paused = false }
@@ -264,13 +264,13 @@ struct QuickView: View {
     // MARK: Haut
 
     private var header: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 11) {
+        HStack(spacing: 12) {
+            HStack(spacing: 12) {
                 Image(systemName: "magnifyingglass").font(.system(size: 18, weight: .medium))
                 SearchField(text: $state.query, fontSize: 20, placeholder: "Rechercher un mot, une app, une date")
                 Text(model.prefs.label(.quickPanel)).foregroundStyle(Color.ink2)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 20)
             .frame(height: 52)
             .glassCard(26, tint: 0.15)
             round("forward.end", "Ignorer la prochaine copie", on: model.ignoreNext) { model.ignoreNext.toggle() }
@@ -326,8 +326,8 @@ struct QuickView: View {
             .fixedSize()
             .accessibilityLabel("Période")
         }
-        .padding(.horizontal, 12)
-        .frame(height: 48)
+        .padding(.horizontal, 16)
+        .frame(height: 56)
         .movesWindow()
     }
 
@@ -344,7 +344,7 @@ struct QuickView: View {
 
     private var content: some View {
         HStack(spacing: 0) {
-            list.frame(width: 326)
+            list.frame(width: 348)
             Divider()
             if let clip = state.selected {
                 detail(clip).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -361,19 +361,19 @@ struct QuickView: View {
         let numbers = Dictionary(uniqueKeysWithValues: model.history.numbered.enumerated().map { ($1.id, $0 + 1) })
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(state.sections) { section in
                         Text(section.title)
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Color.ink2)
-                            .padding(.init(top: 9, leading: 8, bottom: 4, trailing: 8))
+                            .padding(.init(top: 14, leading: 10, bottom: 4, trailing: 10))
                         ForEach(section.clips) { clip in
                             row(clip, on: clip.id == selected, number: numbers[clip.id]).id(clip.id)
                         }
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 16)
             }
             .scrollIndicators(.never)
             .onChange(of: selected) { _, id in
@@ -383,16 +383,17 @@ struct QuickView: View {
     }
 
     private func row(_ clip: Clip, on: Bool, number: Int?) -> some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 12) {
             ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, selected: on)
             ClipLabel(clip: clip, hidden: model.previewsHidden, now: state.now, selected: on, query: state.search)
             if clip.pinned { Image(systemName: "pin").font(.system(size: 11)).accessibilityLabel("Épinglé") }
             if let number, model.prefs.usesNumbers { Text("⌘\(number)").font(.system(size: 12)).foregroundStyle(on ? Color.white : Color.ink2) }
         }
         .foregroundStyle(on ? Color.white : Color.primary)
-        .padding(.horizontal, 8)
-        .frame(height: 42)
-        .background(on ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+        .padding(.leading, 10)
+        .padding(.trailing, 12)
+        .frame(height: 46)
+        .background(on ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 12))
         .contentShape(Rectangle())
         // Un seul geste pour les deux clics : la sélection n'attend pas de savoir si un second clic arrive.
         .onTapGesture {
@@ -404,10 +405,11 @@ struct QuickView: View {
     }
 
     private func detail(_ clip: Clip) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 8) {
                 ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 38)
-                VStack(alignment: .leading, spacing: 1) {
+                    .padding(.trailing, 4)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(clip.named == true && !model.previewsHidden ? clip.title : model.previewsHidden ? clip.kind.label : clip.typeLabel)
                         .font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     HStack(spacing: 5) {
@@ -431,7 +433,7 @@ struct QuickView: View {
                 viewing(clip)
             }
         }
-        .padding(16)
+        .padding(20)
     }
 
     @ViewBuilder
@@ -441,11 +443,11 @@ struct QuickView: View {
             .background(Color(nsColor: .textBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Text("\(model.verb) en").foregroundStyle(Color.ink2)
             Segments(label: "Format de collage", options: state.formats.enumerated().map { ($0, $1.label) }, selection: $state.format)
         }
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             Button { state.pasteSelected() } label: {
                 HStack(spacing: 8) {
                     if model.canPaste, let icon = model.targetIcon {
@@ -512,13 +514,15 @@ struct QuickView: View {
             ScrollView {
                 (styled.map { Text($0) } ?? Text(full.prefix(limit) + (full.count > limit ? "…" : "")))
                     .font(clip.kind == .code ? .system(size: 12, design: .monospaced) : .system(size: 15))
+                    .lineSpacing(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 18)
             }
             if full.count > limit {
                 Divider()
                 Text("\(full.count.formatted()) caractères. Tout le texte sera collé.")
-                    .font(.system(size: 11)).foregroundStyle(Color.ink2).padding(8)
+                    .font(.system(size: 11)).foregroundStyle(Color.ink2).padding(12)
             }
         }
     }
@@ -526,7 +530,7 @@ struct QuickView: View {
     // MARK: Bas
 
     private var footer: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 6) {
             Group {
                 action("Copier sans coller", .copy) { model.copy($0, as: state.output) }
                 action("Épingler", .pin) { model.togglePin($0) }
@@ -540,8 +544,8 @@ struct QuickView: View {
                 Button("Annuler ⌘Z") { model.undo() }.buttonStyle(.pill(height: 24))
             }
         }
-        .padding(.horizontal, 8)
-        .frame(height: 38)
+        .padding(.horizontal, 12)
+        .frame(height: 46)
         .movesWindow()
     }
 
@@ -558,7 +562,7 @@ struct QuickView: View {
     }
 
     private var stackBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             Text("Pile").fontWeight(.semibold)
             if model.stack.ids.isEmpty {
                 Text(model.stack.isOpen ? "Chaque nouvelle copie s’ajoute ici jusqu’au collage." : "Rassemble plusieurs copies, puis colle-les dans l’ordre.")
@@ -593,7 +597,7 @@ struct QuickView: View {
                 Button("Ouvrir la pile") { model.openStack() }.buttonStyle(.pill(height: 36))
             }
         }
-        .padding(.leading, 18)
+        .padding(.leading, 22)
         .padding(.trailing, 8)
         .frame(height: 52)
         .movesWindow()

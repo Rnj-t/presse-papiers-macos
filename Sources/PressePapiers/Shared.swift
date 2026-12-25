@@ -126,10 +126,12 @@ struct ClipTile: View {
     let hidden: Bool
     var selected = false
     var side: CGFloat = 32
+    /// Vrai pour dessiner un fichier au trait et sans couleur, comme les autres symboles.
+    var plain = false
 
     var body: some View {
         Group {
-            if !hidden, let kind = clip.fileKind { FileIcon(kind: kind, side: side) } else { square }
+            if !hidden, !plain, let kind = clip.fileKind { FileIcon(kind: kind, side: side) } else { square }
         }
         .help(label)
         .accessibilityElement(children: .ignore)
@@ -142,12 +144,13 @@ struct ClipTile: View {
         Group {
             if !hidden, let image = Thumbnails.image(clip, store: store, pixels: 96) {
                 Image(nsImage: image).resizable().scaledToFill()
+            } else if !hidden, let kind = clip.fileKind {
+                FileGlyph(kind: kind, side: side)
             } else {
-                Image(systemName: clip.kind.symbol)
-                    .font(.system(size: side * 0.46, weight: .medium))
-                    .foregroundStyle(clip.isLightColor && !hidden ? Color.black : selected || (clip.color != nil && !hidden) ? Color.white : Color.primary)
+                Image(systemName: clip.kind.symbol).font(.system(size: side * 0.46, weight: .medium))
             }
         }
+        .foregroundStyle(clip.isLightColor && !hidden ? Color.black : selected || (clip.color != nil && !hidden) ? Color.white : Color.primary)
         .frame(width: side, height: side)
         .background(background)
         .clipShape(RoundedRectangle(cornerRadius: side / 4))
@@ -168,9 +171,9 @@ struct ClipLabel: View {
     var query = SearchQuery("")
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             highlighted(hidden ? "••••••••••••" : clip.title, words: hidden ? [] : query.words).fontWeight(.medium)
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
                 SourceIcon(clip: clip)
                 ClipOrigin(clip: clip, now: now, query: hidden ? SearchQuery("") : query)
             }
@@ -257,15 +260,16 @@ struct Notice: View {
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Text(text)
                 .font(.system(size: 11))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(button, action: action).buttonStyle(.pill)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
+        .padding(.vertical, 9)
         .background(Color.fill, in: RoundedRectangle(cornerRadius: 10))
     }
 }

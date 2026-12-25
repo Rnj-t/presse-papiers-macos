@@ -86,7 +86,7 @@ struct SettingsView: View {
             List(SettingsTab.allCases, selection: Binding(get: { tab }, set: { if let new = $0 { tab = new } })) {
                 Label($0.label, systemImage: $0.symbol)
             }
-            .navigationSplitViewColumnWidth(210)
+            .navigationSplitViewColumnWidth(220)
             .safeAreaInset(edge: .bottom) {
                 Button { model.openLibrary?() } label: {
                     Label("Bibliothèque", systemImage: "square.grid.2x2").frame(maxWidth: .infinity, alignment: .leading)
@@ -127,6 +127,7 @@ private struct Option: View {
             Text(title)
             Text(help)
         }
+        .padding(.vertical, 3)
     }
 }
 
@@ -409,8 +410,9 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96).accessibilityHidden(true)
-            Text("Bienvenue dans Presse-papiers").font(.system(size: 22, weight: .bold)).padding(.init(top: 14, leading: 0, bottom: 6, trailing: 0))
-            Text("Tout ce que tu copies est gardé ici, sur ton Mac. L’historique commence à ta prochaine copie.").multilineTextAlignment(.center)
+            Text("Bienvenue dans Presse-papiers").font(.system(size: 22, weight: .bold)).padding(.init(top: 20, leading: 0, bottom: 8, trailing: 0))
+            Text("Tout ce que tu copies est gardé ici, sur ton Mac. L’historique commence à ta prochaine copie.").lineSpacing(3).multilineTextAlignment(.center)
+                .padding(.bottom, 10)
             Form {
                 PastePermission(prominent: true) {
                     Text("Coller directement dans tes apps").fontWeight(.semibold)
@@ -441,6 +443,6 @@ struct WelcomeView: View {
                 .padding(.top, 20)
         }
         .font(.system(size: 13))
-        .padding(.init(top: 20, leading: 30, bottom: 28, trailing: 30))
+        .padding(.init(top: 24, leading: 36, bottom: 36, trailing: 36))
     }
 }
