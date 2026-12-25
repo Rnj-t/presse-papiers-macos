@@ -266,6 +266,28 @@ struct NoyauTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).contains { $0.hasPrefix("historique-illisible") })
     }
 
+    @Test func unreadableFileKeepsItsImages() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = try HistoryFile(folder: folder)
+        let name = try file.saveImage(Data([1, 2, 3]))
+        try Data("abîmé".utf8).write(to: file.file)
+        let history = try file.load()
+        // Ce que fait l'app juste après la lecture.
+        try file.cleanImages(keeping: history.imageFiles)
+        let aside = try #require(try FileManager.default.contentsOfDirectory(atPath: folder.path).first { $0.hasSuffix("-images") })
+        #expect(try Data(contentsOf: folder.appendingPathComponent(aside).appendingPathComponent(name)) == Data([1, 2, 3]))
+        // L'app peut de nouveau enregistrer des images.
+        #expect(FileManager.default.fileExists(atPath: file.imageURL(try file.saveImage(Data([4]))).path))
+    }
+
+    @Test func onlyOneCopyUsesTheFolder() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(try HistoryFile(folder: folder).reserve())
+        #expect(try !HistoryFile(folder: folder).reserve())
+    }
+
     // MARK: Réglages, collections, modification
 
     @Test func oldHistoryFileStillLoads() throws {

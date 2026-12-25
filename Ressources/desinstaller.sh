@@ -40,6 +40,7 @@ fi
 
 # Des chemins complets, un par un. « Presse-papiers-signature », à côté, contient le certificat de qui publie l'app : ne pas y toucher.
 rm -rf "$bibliotheque/Application Support/Presse-papiers-mises-a-jour" \
+       "$(dirname "$app")/.Presse-papiers-nouvelle" \
        "$bibliotheque/Caches/$identifiant" \
        "$bibliotheque/HTTPStorages/$identifiant" \
        "$bibliotheque/Saved Application State/$identifiant.savedState"
