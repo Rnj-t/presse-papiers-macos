@@ -45,7 +45,18 @@ processus
 grep -rq 'Copie avant la mise' "$HOME/Library/Application Support/Presse-papiers"
 [ ! -e "$dossier/refusee" ]
 [ ! -e "$dossier/precedente" ]
+# La nouvelle version enregistre : l'ancienne lui a bien laissé l'historique.
+printf 'Copie après la mise à jour' | pbcopy; sleep 2
+grep -rq 'Copie après la mise' "$HOME/Library/Application Support/Presse-papiers"
 echo "Mise à jour réussie, historique conservé"
+
+# Une deuxième copie ne doit pas toucher à l'historique de la première.
+avant_copie=$(processus)
+open -n "$essai/1001/Presse-papiers.app"; sleep 6
+grep -q 'une autre copie' "$journal"
+[ "$(processus)" = "$avant_copie" ]
+pkill -9 -f "^$essai/1001/Presse-papiers.app/Contents/MacOS/PressePapiers" || true
+echo "Deuxième copie refusée"
 
 # Une ancienne copie, lancée depuis le dossier de travail, ne doit ni se remplacer ni se supprimer.
 ancienne="$dossier/precedente/Presse-papiers.app"
@@ -63,4 +74,17 @@ sleep 3
 [ "$(cat "$dossier/refusee")" = 1003 ]
 processus
 echo "Retour arrière réussi"
+
+# Disque plein : la copie de la nouvelle version échoue, l'app en place doit rester entière.
+mkdir "$essai/faux"
+printf '#!/bin/bash\nmkdir -p "$2"\nexit 1\n' > "$essai/faux/ditto"
+chmod +x "$essai/faux/ditto"
+preparer 1004
+if PATH="$essai/faux:$PATH" remplacer 1004; then echo "La copie incomplète aurait dû être refusée." >&2; exit 1; fi
+sleep 3
+[ "$(numero)" = 1002 ]
+codesign --verify --strict "$app"
+processus
+[ ! -e /Applications/.Presse-papiers-nouvelle ]
+echo "Disque plein : rien n'a changé"
 kill -TERM "$(processus)"
