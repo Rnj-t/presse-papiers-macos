@@ -17,6 +17,8 @@ final class Paster {
         case targetNotReady
     }
 
+    /// Prévient les autres apps qu'il s'agit d'un mot de passe.
+    private static let secretType = NSPasteboard.PasteboardType(ClipboardMark.secretType)
     private let board = NSPasteboard.general
     private let monitor: ClipboardMonitor
     private let store: HistoryFile
@@ -35,7 +37,7 @@ final class Paster {
         defer { monitor.ignoreCurrentContent() }
         switch output {
         case .text(let text):
-            return write(text: text)
+            return write(text: text, isSecret: clip.isSecret)
         case .jpeg:
             guard let png = imageData(clip), let bitmap = NSBitmapImageRep(data: png),
                   let jpeg = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.9]) else { return false }
@@ -57,6 +59,7 @@ final class Paster {
                 item.setString(clip.text, forType: .string)
                 if let rtf = clip.rtf { item.setData(rtf, forType: .rtf) }
                 if let html = clip.html { item.setData(html, forType: .html) }
+                if clip.isSecret { item.setString("", forType: Self.secretType) }
                 board.clearContents()
                 return board.writeObjects([item])
             }
@@ -64,10 +67,13 @@ final class Paster {
     }
 
     @discardableResult
-    func write(text: String) -> Bool {
+    func write(text: String, isSecret: Bool = false) -> Bool {
         defer { monitor.ignoreCurrentContent() }
+        let item = NSPasteboardItem()
+        item.setString(text, forType: .string)
+        if isSecret { item.setString("", forType: Self.secretType) }
         board.clearContents()
-        return board.setString(text, forType: .string)
+        return board.writeObjects([item])
     }
 
     @discardableResult

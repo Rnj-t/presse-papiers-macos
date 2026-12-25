@@ -37,6 +37,12 @@ printf 'Copie faite pendant l’essai' | pbcopy
 sleep 2
 grep -q 'Copie faite pendant' "$history" && echo "Copie enregistrée"
 
+# Un mot de passe marqué confidentiel juste après son texte, comme le font certaines apps, ne doit pas être enregistré.
+swift Outils/copier-secret.swift
+sleep 2
+if grep -q 'Secret marqué après' "$history"; then echo "Un contenu confidentiel a été enregistré." >&2; exit 1; fi
+grep -q 'copie non enregistrée : contenu confidentiel' "$log" && echo "Contenu confidentiel ignoré"
+
 # Rouvrir une app déjà lancée lui envoie le même événement qu'un clic sur son icône du Dock.
 open "$app"
 sleep 2

@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updater.start()
         launched = true
         Log.write("démarrage, macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        DispatchQueue.main.async { self.explainDamage() }
         if CommandLine.arguments.contains("--diagnostic") {
             diagnostic.show()
         } else if Demo.isOn {
@@ -58,6 +59,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Une version sans réglages a pu servir avant celle-ci : ne pas refaire l'accueil.
             if model.history.clips.isEmpty { showWelcome() } else { PreferencesStore.save(model.prefs) }
         }
+    }
+
+    /// Un historique ou des réglages illisibles changent ce que l'app protège et garde : le dire, une fois.
+    private func explainDamage() {
+        var parts: [String] = []
+        if model.historyWasSetAside {
+            parts.append("L’historique ne peut plus être lu. Il est mis de côté sur ton Mac, et l’app repart d’un historique vide. "
+                + "Pour supprimer aussi l’ancien, efface « Tout l’historique ».")
+        }
+        if PreferencesStore.wereDamaged {
+            parts.append("Des réglages illisibles ont repris leur valeur de départ. Vérifie Touch ID et les apps jamais enregistrées dans Confidentialité.")
+        }
+        guard !parts.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = "Des données de Presse-papiers étaient abîmées"
+        alert.informativeText = parts.joined(separator: "\n\n")
+        NSApp.activate()
+        alert.runModal()
     }
 
     /// Une copie qui vient de quitter met parfois un instant à libérer l'historique.
@@ -285,7 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func askClear() {
         let alert = NSAlert()
         alert.messageText = "Effacer l’historique ?"
-        alert.informativeText = "Les éléments épinglés ou rangés dans une collection sont conservés. Tu pourras annuler juste après."
+        alert.informativeText = model.clearWarning(everything: true)
         let popup = NSPopUpButton(frame: CGRect(x: 0, y: 0, width: 228, height: 28), pullsDown: false)
         popup.addItems(withTitles: ["5 dernières minutes", "15 dernières minutes", "30 dernières minutes", "Tout l’historique"])
         alert.accessoryView = popup

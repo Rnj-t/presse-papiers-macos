@@ -48,6 +48,9 @@ final class AppModel: ObservableObject {
     private var observer: NSObjectProtocol?
     private var lockObserver: NSObjectProtocol?
     private var isReadingImages = false
+    private var undoTask: Task<Void, Never>?
+    /// L'historique n'a pas pu être lu à l'ouverture : il a été mis de côté.
+    let historyWasSetAside: Bool
     private var pruneTimer: Timer?
 
     init(store: HistoryFile) throws {
@@ -57,7 +60,10 @@ final class AppModel: ObservableObject {
         let prefs = PreferencesStore.load()
         self.prefs = prefs
         locked = prefs.requiresUnlock || Demo.isLocked
-        history = try store.load()
+        let setAside = store.setAside.count
+        let loaded = try store.load()
+        historyWasSetAside = store.setAside.count > setAside
+        history = loaded
         cleanImages()
         prune()
 
@@ -266,7 +272,7 @@ final class AppModel: ObservableObject {
     func copy(_ clips: [Clip]) {
         if clips.count == 1 { return copy(clips[0], as: defaultOutput(clips[0])) }
         if let text = Stack.joinedText(clips) {
-            paster.write(text: text)
+            paster.write(text: text, isSecret: clips.contains(where: \.isSecret))
         } else if clips.allSatisfy({ $0.kind == .file }) {
             paster.write(files: clips.flatMap(\.paths))
         } else {
@@ -302,7 +308,7 @@ final class AppModel: ObservableObject {
     private func pasteAll(_ clips: [Clip], done: @escaping (_ pasted: Int?) -> Void) {
         guard !clips.isEmpty else { return }
         if let text = Stack.joinedText(clips) {
-            paster.write(text: text)
+            paster.write(text: text, isSecret: clips.contains(where: \.isSecret))
             Task {
                 await self.pasteBoard(orSay: "Textes copiés, colle avec ⌘V")
                 done(nil)
@@ -360,6 +366,7 @@ final class AppModel: ObservableObject {
         clips.forEach { stack.drop($0.id) }
         say(clips.count == 1 ? "Supprimé" : "\(clips.count) éléments supprimés", keep: true)
         save()
+        limitUndo()
     }
 
     func edit(_ draft: Draft) {
@@ -403,6 +410,30 @@ final class AppModel: ObservableObject {
         for id in stack.ids where history.clip(id) == nil { stack.drop(id) }
         say(minutes.map { "\($0) dernières minutes effacées" } ?? "Historique effacé", keep: true)
         save()
+        limitUndo()
+        guard minutes == nil else { return }
+        do { try store.removeSetAside() } catch { fail("Ancien historique non supprimé", error) }
+    }
+
+    /// Les éléments supprimés, et leurs images, ne restent récupérables que quelques minutes.
+    private func limitUndo() {
+        undoTask?.cancel()
+        let shown = message
+        undoTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(60 * Self.undoMinutes))
+            guard !Task.isCancelled, let self, history.canUndo else { return }
+            history.forgetRemoved()
+            if message == shown { message = "" }
+            saveNow()
+        }
+    }
+
+    static let undoMinutes = 5
+
+    /// Ce que « Effacer » va faire, pour la demande de confirmation.
+    func clearWarning(everything: Bool) -> String {
+        "Les éléments épinglés ou rangés dans une collection sont conservés. Tu pourras annuler pendant \(Self.undoMinutes) minutes."
+            + (everything && !store.setAside.isEmpty ? " Un ancien historique illisible, mis de côté, sera aussi supprimé, pour de bon." : "")
     }
 
     func undo() {

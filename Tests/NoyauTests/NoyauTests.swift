@@ -264,6 +264,11 @@ struct NoyauTests {
         try Data("abîmé".utf8).write(to: file.file)
         #expect(try file.load().clips.isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).contains { $0.hasPrefix("historique-illisible") })
+        #expect(file.setAside.count == 2)
+        try file.save(History())
+        try file.removeSetAside()
+        #expect(file.setAside.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: file.file.path))
     }
 
     @Test func unreadableFileKeepsItsImages() throws {
@@ -413,6 +418,29 @@ struct NoyauTests {
         #expect(!p.excludes("com.apple.keychainaccess"))
         p.resetShortcuts()
         #expect(p.shortcut(.ignoreNext)?.label == "⌥⌘I")
+    }
+
+    @Test func damagedPreferences() throws {
+        var p = Preferences()
+        p.sound = true
+        p.excludedApps.append(ExcludedApp(name: "Banque", bundleIDs: ["essai.banque"]))
+        var values = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(p)) as? [String: Any])
+        values["maxCount"] = "beaucoup"
+        let rest = Preferences(damaged: try JSONSerialization.data(withJSONObject: values))
+        #expect(rest.sound && rest.excludes("essai.banque") && rest.maxCount == 500)
+        #expect(!rest.requiresUnlock)
+        // Un verrou illisible reste fermé.
+        values["requiresUnlock"] = "oui"
+        #expect(Preferences(damaged: try JSONSerialization.data(withJSONObject: values)).requiresUnlock)
+        #expect(Preferences(damaged: Data("abîmé".utf8)).requiresUnlock)
+    }
+
+    @Test func clipboardMarks() {
+        #expect(ClipboardMark(types: ["public.utf8-plain-text"]) == nil)
+        #expect(ClipboardMark(types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"]) == .secret)
+        #expect(ClipboardMark(types: ["public.utf8-plain-text", "Pasteboard generator type"]) == .passing)
+        // Un mot de passe de passage ne doit pas être gardé 30 secondes.
+        #expect(ClipboardMark(types: ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType"]) == .passing)
     }
 
     @Test func shortcuts() {

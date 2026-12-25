@@ -167,21 +167,7 @@ final class Updater: ObservableObject {
         guard let staged, !isInstalling else { return }
         do {
             try Self.verify(staged.app, build: staged.release.build)
-            guard let script = Bundle.main.url(forResource: "remplacer", withExtension: "sh") else {
-                throw Failure(message: "Cette version ne sait pas se remplacer.")
-            }
-            // Hors de l'app, qui va être déplacée.
-            let copy = staged.folder.appendingPathComponent("remplacer.sh")
-            try? FileManager.default.removeItem(at: copy)
-            try FileManager.default.copyItem(at: script, to: copy)
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/bin/bash")
-            process.arguments = [copy.path, String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath,
-                                 staged.app.path, folder.path, String(staged.release.build)]
-            process.standardInput = FileHandle.nullDevice
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            try process.run()
+            try Script.run("remplacer", [staged.app.path, folder.path, String(staged.release.build)])
             isInstalling = true
             Log.write("mise à jour vers \(staged.release.version) (\(staged.release.build))")
             NSApp.terminate(nil)
