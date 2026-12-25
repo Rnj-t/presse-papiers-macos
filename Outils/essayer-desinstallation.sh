@@ -28,45 +28,7 @@ installer() {
   echo essai > "$certificat"
   defaults write app.pressepapiers.mac essai -bool true
 }
-# Clique sur un bouton de l'app, où qu'il soit dans la fenêtre.
-cliquer() {
-  osascript - "$(processus)" "$1" <<'FIN'
-on run argv
-  tell application "System Events" to tell (first process whose unix id is ((item 1 of argv) as integer))
-    repeat 10 times
-      set vus to ""
-      repeat with w in windows
-        set vus to vus & linefeed & "Fenêtre : " & (name of w)
-        repeat with e in (entire contents of w)
-          -- Le bouton est en bas de la page : la faire défiler jusqu'au bout.
-          try
-            if role of e is "AXScrollBar" then set value of e to 1.0
-          end try
-          try
-            if role of e is "AXButton" then set vus to vus & linefeed & (name of e) & " / " & (description of e)
-          end try
-          try
-            -- Les boutons SwiftUI n'ont pas toujours de nom : les chercher aussi par leur identifiant.
-            set repere to ""
-            try
-              set repere to value of attribute "AXIdentifier" of e
-            end try
-            if role of e is "AXButton" and (name of e is (item 2 of argv) or description of e is (item 2 of argv) or repere is (item 2 of argv)) then
-              ignoring application responses
-                perform action "AXPress" of e
-              end ignoring
-              return "Clic : " & (item 2 of argv)
-            end if
-          end try
-        end repeat
-      end repeat
-      delay 1
-    end repeat
-  end tell
-  error "Bouton introuvable : " & (item 2 of argv) & ". Vus : " & vus
-end run
-FIN
-}
+cliquer() { "$TMPDIR/cliquer" "$(processus)" "$1"; }
 ouvrir_alerte() {
   osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $(processus)) to true"
   sleep 1
@@ -86,6 +48,8 @@ attendre_retrait() {
   [ ! -e "$journal" ]
   [ -s "$certificat" ]
 }
+
+swiftc Outils/cliquer.swift -o "$TMPDIR/cliquer"
 
 installer une
 ouvrir_alerte
