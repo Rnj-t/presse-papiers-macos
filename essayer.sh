@@ -17,6 +17,8 @@ screencapture() {
 
 defaults write com.apple.universalaccess reduceTransparency -bool false || true
 swift Outils/ecran.swift || true
+# Le journal aide surtout après un échec.
+trap 'cat "$log"' EXIT
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg"
 sleep 4
 pgrep -x PressePapiers
@@ -68,8 +70,6 @@ screencapture -x dist/panneau-deplace.png
 pkill -x PressePapiers
 sleep 1
 
-# TEMPORAIRE : rapport de plantage, à retirer avant la fusion.
-trap 'c=$?; if [ $c != 0 ]; then sleep 8; tail -20 "$log"; for r in $(ls -t ~/Library/Logs/DiagnosticReports/PressePapiers* 2>/dev/null | head -1); do head -c 20000 "$r"; done; fi' EXIT
 # Les autres écrans, un lancement chacun.
 capture() {
   echo "Écran : $1"
@@ -92,10 +92,8 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
-# TEMPORAIRE : dix ouvertures de chaque écran de réglages, pour trouver un arrêt vu une fois.
-for i in $(seq 10); do for e in confidentialite autorisations raccourcis reglages; do capture "repete-$e" --ecran "$e"; done; done
+# TEMPORAIRE : captures dans le journal, le temps de les comparer à la maquette. À retirer avant de fusionner.
 for i in panneau-rapide panneau-dock fichiers bibliotheque bibliotheque-fichiers reglages-general reglages-confidentialite bienvenue verrou barre-des-menus; do
   sips -s format jpeg -s formatOptions 70 "dist/$i.png" --out "/tmp/$i.jpg" >/dev/null
   echo "DEBUT $i"; base64 -b 4000 -i "/tmp/$i.jpg"; echo "FIN $i"
 done
-cat "$log"
