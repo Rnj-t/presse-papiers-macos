@@ -128,12 +128,10 @@ struct ClipTile: View {
     var side: CGFloat = 32
 
     var body: some View {
-        Group {
-            if !hidden, let kind = clip.fileKind { FileIcon(kind: kind, side: side) } else { square }
-        }
-        .help(label)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        square
+            .help(label)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
     }
 
     private var label: String { hidden ? clip.kind.label : clip.typeLabel }
@@ -142,12 +140,13 @@ struct ClipTile: View {
         Group {
             if !hidden, let image = Thumbnails.image(clip, store: store, pixels: 96) {
                 Image(nsImage: image).resizable().scaledToFill()
+            } else if !hidden, let kind = clip.fileKind {
+                FileGlyph(kind: kind, side: side)
             } else {
-                Image(systemName: clip.kind.symbol)
-                    .font(.system(size: side * 0.46, weight: .medium))
-                    .foregroundStyle(clip.isLightColor && !hidden ? Color.black : selected || (clip.color != nil && !hidden) ? Color.white : Color.primary)
+                Image(systemName: clip.kind.symbol).font(.system(size: side * 0.46, weight: .medium))
             }
         }
+        .foregroundStyle(clip.isLightColor && !hidden ? Color.black : selected || (clip.color != nil && !hidden) ? Color.white : Color.primary)
         .frame(width: side, height: side)
         .background(background)
         .clipShape(RoundedRectangle(cornerRadius: side / 4))
