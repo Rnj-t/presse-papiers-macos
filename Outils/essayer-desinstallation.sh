@@ -10,7 +10,13 @@ journal="$HOME/Library/Logs/Presse-papiers.log"
 corbeille="$HOME/.Trash"
 certificat="$support/Presse-papiers-signature/original"
 processus() { pgrep -f "^$app/Contents/MacOS/PressePapiers"; }
-trap '[ $? = 0 ] || { command screencapture -x dist/desinstallation-echec.png || true; cat "$journal" 2>/dev/null; ls -la "$support" "$corbeille" || true; }' EXIT
+# Les images ne sortent de la machine qu'après une publication : en mettre une petite copie dans le journal.
+montrer() {
+  command screencapture -x "dist/$1.png" || return 0
+  sips -Z 1100 -s format jpeg -s formatOptions 60 "dist/$1.png" --out "$TMPDIR/$1.jpg" >/dev/null
+  echo "IMAGE $1 $(base64 -i "$TMPDIR/$1.jpg")"
+}
+trap '[ $? = 0 ] || { montrer desinstallation-echec; cat "$journal" 2>/dev/null; ls -la "$support" "$corbeille" || true; }' EXIT
 
 installer() {
   rm -rf "$app"
@@ -27,9 +33,18 @@ cliquer() {
   osascript - "$(processus)" "$1" <<'FIN'
 on run argv
   tell application "System Events" to tell (first process whose unix id is ((item 1 of argv) as integer))
-    repeat 20 times
+    repeat 10 times
+      set vus to ""
       repeat with w in windows
+        set vus to vus & linefeed & "Fenêtre : " & (name of w)
         repeat with e in (entire contents of w)
+          -- Le bouton est en bas de la page : la faire défiler jusqu'au bout.
+          try
+            if role of e is "AXScrollBar" then set value of e to 1.0
+          end try
+          try
+            if role of e is "AXButton" then set vus to vus & linefeed & (name of e) & " / " & (description of e)
+          end try
           try
             if role of e is "AXButton" and (name of e is (item 2 of argv) or description of e is (item 2 of argv)) then
               ignoring application responses
@@ -43,7 +58,7 @@ on run argv
       delay 1
     end repeat
   end tell
-  error "Bouton introuvable : " & (item 2 of argv)
+  error "Bouton introuvable : " & (item 2 of argv) & ". Vus : " & vus
 end run
 FIN
 }
@@ -52,6 +67,7 @@ ouvrir_alerte() {
   sleep 1
   osascript -e 'tell application "System Events" to keystroke "," using command down'
   sleep 3
+  [ -e dist/reglages-bouton.png ] || montrer reglages-bouton
   cliquer 'Désinstaller…'
   sleep 2
 }
@@ -68,7 +84,7 @@ attendre_retrait() {
 
 installer une
 ouvrir_alerte
-command screencapture -x dist/desinstallation.png || true
+montrer desinstallation
 cliquer 'Annuler'
 sleep 2
 processus
