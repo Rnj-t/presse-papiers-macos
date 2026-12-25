@@ -68,8 +68,11 @@ enum AppIcons {
         return icon
     }
 
+    /// Parcourt les apps à l'avance, pour ne pas ralentir la première ouverture d'un panneau.
+    static func prepare() { Task.detached(priority: .utility) { _ = pathsByName } }
+
     /// Les anciennes copies ne gardent que le nom de l'app, dans la langue du Mac.
-    private static let pathsByName: [String: String] = {
+    private nonisolated static let pathsByName: [String: String] = {
         let files = FileManager.default
         func apps(in folder: String, depth: Int) -> [String] {
             ((try? files.contentsOfDirectory(atPath: folder)) ?? []).flatMap { name -> [String] in
@@ -126,14 +129,7 @@ struct ClipTile: View {
 
     var body: some View {
         Group {
-            if !hidden, let kind = clip.fileKind {
-                // En petit, une page serait illisible : le dessin suffit.
-                PDFLoader(path: side > 26 ? clip.pdfPath : nil) { pdf in
-                    if let pdf { page(pdf) } else { FileIcon(kind: kind, side: side) }
-                }
-            } else {
-                square
-            }
+            if !hidden, let kind = clip.fileKind { FileIcon(kind: kind, side: side) } else { square }
         }
         .help(label)
         .accessibilityElement(children: .ignore)
@@ -141,13 +137,6 @@ struct ClipTile: View {
     }
 
     private var label: String { hidden ? clip.kind.label : clip.typeLabel }
-
-    /// La première page d'un PDF, avec un bandeau en bas.
-    private func page(_ pdf: PDFPreview) -> some View {
-        PDFPageImage(preview: pdf, size: CGSize(width: side - 4, height: side))
-            .frame(width: side, height: side)
-            .overlay(alignment: .bottom) { PDFTag(width: side * 0.94, height: 11).padding(.bottom, 1.5) }
-    }
 
     private var square: some View {
         Group {

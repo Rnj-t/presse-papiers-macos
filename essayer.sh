@@ -92,9 +92,8 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
-# TEMPORAIRE : captures lues dans le journal, à retirer avant la fusion.
-for nom in panneau-rapide panneau-dock bibliotheque reglages-confidentialite barre-des-menus barre-fichiers panneau-rapide-sombre fichiers bibliotheque-fichiers; do
-  sips -s format jpeg -s formatOptions 70 "dist/$nom.png" --out "/tmp/$nom.jpg" >/dev/null
-  echo "DEBUT $nom"; base64 -b 4000 -i "/tmp/$nom.jpg"; echo "FIN $nom"
-done
+# TEMPORAIRE : dix ouvertures de chaque écran de réglages, pour trouver un arrêt vu une fois.
+for i in $(seq 10); do for e in confidentialite autorisations raccourcis reglages; do capture "repete-$e" --ecran "$e"; done; done
+sips -s format jpeg -s formatOptions 70 dist/fichiers.png --out /tmp/fichiers.jpg >/dev/null
+echo "DEBUT fichiers"; base64 -b 4000 -i /tmp/fichiers.jpg; echo "FIN fichiers"
 cat "$log"
