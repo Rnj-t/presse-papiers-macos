@@ -36,17 +36,7 @@ enum Uninstaller {
 
     private static func run(erasing: Bool) {
         do {
-            guard let script = Bundle.main.url(forResource: "desinstaller", withExtension: "sh") else { throw CocoaError(.fileNoSuchFile) }
-            // Lu maintenant et transmis à bash : l'app, qui contient le script, va partir dans la corbeille.
-            let content = try String(contentsOf: script, encoding: .utf8)
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/bin/bash")
-            process.arguments = ["-c", content, "desinstaller.sh", String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath,
-                                 erasing ? "tout" : "garder"]
-            process.standardInput = FileHandle.nullDevice
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            try process.run()
+            try Script.run("desinstaller", [erasing ? "tout" : "garder"])
         } catch {
             Log.write("désinstallation : \(error.localizedDescription)")
             explain("Presse-papiers n’a pas été désinstallé", error.localizedDescription)

@@ -51,6 +51,19 @@ public struct Preferences: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// Relit des réglages abîmés : seuls ceux qui sont illisibles reprennent leur valeur de départ.
+    /// Le verrou, lui, est activé s'il est illisible : mieux vaut demander Touch ID pour rien que ne plus protéger l'historique.
+    public init(damaged data: Data) {
+        let values = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        func decode(_ values: [String: Any]) -> Preferences? {
+            (try? JSONSerialization.data(withJSONObject: values)).flatMap { try? JSONDecoder().decode(Preferences.self, from: $0) }
+        }
+        let readable = values.filter { decode([$0.key: $0.value]) != nil }
+        self = decode(readable) ?? Preferences()
+        let lock = CodingKeys.requiresUnlock.rawValue
+        if values.isEmpty || (values[lock] != nil && readable[lock] == nil) { requiresUnlock = true }
+    }
+
     enum CodingKeys: String, CodingKey {
         case sound, plainText, readsImages, fillsStack, opensNearCursor, showsMenuBarIcon, usesNumbers, previewsHidden
         case requiresUnlock, keepsSecrets, updatesAutomatically, maxAgeDays, maxCount, excludedApps, customShortcuts

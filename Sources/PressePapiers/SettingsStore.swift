@@ -11,13 +11,21 @@ enum PreferencesStore {
 
     static var isFirstLaunch: Bool { UserDefaults.standard.data(forKey: key) == nil }
 
+    /// Vrai si une partie des réglages était illisible à l'ouverture.
+    private(set) static var wereDamaged = false
+
     static func load() -> Preferences {
         guard !Demo.isOn, let data = UserDefaults.standard.data(forKey: key) else { return Preferences() }
         do {
             return try JSONDecoder().decode(Preferences.self, from: data)
         } catch {
-            Log.write("réglages illisibles, valeurs de départ : \(error.localizedDescription)")
-            return Preferences()
+            Log.write("réglages illisibles : \(error.localizedDescription)")
+            wereDamaged = true
+            var rest = Preferences(damaged: data)
+            // Sans mot de passe de session, le verrou ne pourrait plus s'ouvrir.
+            if !Authentication.isAvailable { rest.requiresUnlock = false }
+            save(rest)
+            return rest
         }
     }
 

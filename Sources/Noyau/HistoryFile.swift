@@ -39,13 +39,24 @@ public struct HistoryFile: Sendable {
         do {
             return try JSONDecoder().decode(History.self, from: data)
         } catch {
-            let files = FileManager.default, name = "historique-illisible-\(Int(Date().timeIntervalSince1970))"
+            let files = FileManager.default, name = Self.setAsidePrefix + "\(Int(Date().timeIntervalSince1970))"
             // Les images d'abord : si la suite échoue, le prochain démarrage ne les prendra pas pour des images inutiles.
             try files.moveItem(at: images, to: folder.appendingPathComponent(name + "-images", isDirectory: true))
             try files.createDirectory(at: images, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try files.moveItem(at: file, to: folder.appendingPathComponent(name + ".json"))
             return History()
         }
+    }
+
+    private static let setAsidePrefix = "historique-illisible-"
+
+    /// Les historiques illisibles mis de côté, avec leurs images.
+    public var setAside: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasPrefix(Self.setAsidePrefix) }
+    }
+
+    public func removeSetAside() throws {
+        for name in setAside { try FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
     }
 
     public func save(_ history: History) throws {

@@ -346,7 +346,7 @@ private struct PrivacySettings: View {
             Button("Effacer", role: .destructive) { model.clear(lastMinutes: window == 0 ? nil : window) }
             Button("Annuler", role: .cancel) {}
         } message: {
-            Text("\(Self.kept) Tu pourras annuler juste après.")
+            Text(model.clearWarning(everything: window == 0))
         }
     }
 
