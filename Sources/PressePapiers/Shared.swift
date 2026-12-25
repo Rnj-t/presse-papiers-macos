@@ -126,12 +126,16 @@ struct ClipTile: View {
     let hidden: Bool
     var selected = false
     var side: CGFloat = 32
+    /// Vrai pour dessiner un fichier au trait et sans couleur, comme les autres symboles.
+    var plain = false
 
     var body: some View {
-        square
-            .help(label)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(label)
+        Group {
+            if !hidden, !plain, let kind = clip.fileKind { FileIcon(kind: kind, side: side) } else { square }
+        }
+        .help(label)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
     }
 
     private var label: String { hidden ? clip.kind.label : clip.typeLabel }

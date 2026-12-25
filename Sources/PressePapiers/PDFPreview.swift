@@ -91,13 +91,13 @@ struct PDFPageImage: View {
     }
 }
 
-/// Étiquette « PDF », posée sur la première page.
+/// Étiquette rouge « PDF ».
 struct PDFTag: View {
     let width: CGFloat, height: CGFloat
 
     var body: some View {
         Text("PDF").font(.system(size: height * 0.76, weight: .bold)).foregroundStyle(.white).fixedSize()
             .frame(width: width, height: height)
-            .background(Color(red: 0.2, green: 0.26, blue: 0.29), in: RoundedRectangle(cornerRadius: height * 0.24))
+            .background(FileKind.Family.pdf.ink, in: RoundedRectangle(cornerRadius: height * 0.24))
     }
 }

@@ -148,7 +148,7 @@ struct MenuBarView: View {
         ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
             MenuRow(title: model.previewsHidden ? "••••••••••••" : clip.title,
                     key: state.copiedID == clip.id ? "Copié" : model.prefs.usesNumbers ? "⌘\(index + 1)" : "", height: 40,
-                    tile: ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 26)) {
+                    tile: ClipTile(clip: clip, store: model.store, hidden: model.previewsHidden, side: 26, plain: true)) {
                 model.copy(clip, as: model.defaultOutput(clip))
                 state.copiedID = clip.id
             }
