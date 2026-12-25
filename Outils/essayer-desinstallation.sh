@@ -34,7 +34,6 @@ ouvrir_alerte() {
   sleep 1
   osascript -e 'tell application "System Events" to keystroke "," using command down'
   sleep 3
-  [ -e dist/reglages-bouton.png ] || montrer reglages-bouton
   cliquer desinstaller
   sleep 2
 }
@@ -53,7 +52,7 @@ swiftc Outils/cliquer.swift -o "$TMPDIR/cliquer"
 
 installer une
 ouvrir_alerte
-montrer desinstallation
+command screencapture -x dist/desinstallation.png || true
 cliquer 'Annuler'
 sleep 2
 processus
