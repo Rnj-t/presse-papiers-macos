@@ -66,7 +66,7 @@ public struct SearchQuery: Sendable {
     public func matches(_ clip: Clip, now: Date, calendar: Calendar = .french) -> Bool {
         guard periods.allSatisfy({ $0.contains(clip.date, now: now, calendar: calendar) }) else { return false }
         guard !words.isEmpty else { return true }
-        let haystack = SearchQuery.fold([clip.title, clip.appName, clip.kind.label, clip.isSecret ? "" : clip.text,
+        let haystack = SearchQuery.fold([clip.title, clip.appName, clip.typeLabel, clip.isSecret ? "" : clip.text,
                                               clip.imageText ?? ""].joined(separator: "\n"))
         return words.allSatisfy(haystack.contains)
     }
@@ -84,6 +84,15 @@ public struct SearchQuery: Sendable {
 }
 
 public enum When {
+    /// Forme courte pour une liste classée par date : « 2 min », « 17 h 20 » ou « jeu. 17 déc. »
+    /// Hors de son groupe « Hier », une date d'hier garde son jour.
+    public static func short(for date: Date, now: Date, grouped: Bool = true, calendar: Calendar = .french) -> String {
+        let text = Self.label(for: date, now: now, calendar: calendar)
+        if text.hasPrefix("il y a ") { return String(text.dropFirst("il y a ".count)) }
+        if grouped, text.hasPrefix("hier, ") { return String(text.dropFirst("hier, ".count)) }
+        return text
+    }
+
     /// « il y a 2 min », « hier, 17 h 20 » ou « jeu. 17 déc. »
     public static func label(for date: Date, now: Date, calendar: Calendar = .french) -> String {
         let days = calendar.daysBetween(date, now)

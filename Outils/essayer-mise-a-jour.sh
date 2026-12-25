@@ -26,6 +26,9 @@ remplacer() {
   Ressources/remplacer.sh "$pid" "$app" "$essai/$1/Presse-papiers.app" "$dossier" "$1"
 }
 
+journal="$HOME/Library/Logs/Presse-papiers.log"
+trap 'echo "Journal :"; tail -30 "$journal"' EXIT
+
 preparer 1001; preparer 1002; preparer 1003 casse
 ditto "$essai/1001/Presse-papiers.app" "$app"
 avant=$(exigence)

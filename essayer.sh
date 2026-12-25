@@ -6,10 +6,30 @@ app="dist/Presse-papiers.app"
 log="$HOME/Library/Logs/Presse-papiers.log"
 history="${TMPDIR%/}/Presse-papiers-demo/historique.json"
 
+# L'écran des machines GitHub refuse parfois une capture (« could not create image from display ») : réessayer.
+screencapture() {
+  for _ in 1 2 3 4 5; do
+    command screencapture "$@" && return
+    sleep 3
+  done
+  return 1
+}
+
+# Les machines GitHub mettent parfois plus de trois secondes à afficher la première fenêtre : l'attendre.
+attendre() {
+  for _ in $(seq 20); do
+    [ "$(osascript -e "tell application \"System Events\" to count windows of (first process whose unix id is $(pgrep -x PressePapiers || echo 0))" 2>/dev/null || echo 0)" != 0 ] && break
+    sleep 1
+  done
+  sleep "$1"
+}
+
 defaults write com.apple.universalaccess reduceTransparency -bool false || true
 swift Outils/ecran.swift || true
+# Le journal aide surtout après un échec.
+trap 'cat "$log"' EXIT
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg"
-sleep 4
+attendre 4
 pgrep -x PressePapiers
 screencapture -x dist/panneau-rapide.png
 
@@ -22,6 +42,10 @@ open "$app"
 sleep 2
 screencapture -x dist/panneau-dock.png
 grep 'Dock :' "$log" | tail -1
+# Au survol d'une ligne, le bouton de la pile remplace l'heure et l'app.
+swift Outils/survoler.swift 800 490 && sleep 1
+screencapture -x dist/panneau-dock-survol.png
+swift Outils/survoler.swift 10 10
 
 for _ in $(seq 15); do grep -q 'Vercors' "$history" && break; sleep 1; done
 grep -q 'Vercors' "$history" && echo "Texte de l'image lu"
@@ -61,14 +85,18 @@ sleep 1
 
 # Les autres écrans, un lancement chacun.
 capture() {
+  echo "Écran : $1"
   open "$app" --args --demo --fond "$PWD/Outils/fond.svg" "${@:2}"
-  sleep 3
+  attendre 3
   screencapture -x "dist/$1.png"
   pkill -x PressePapiers
   sleep 1
 }
 capture panneau-rapide-sombre --sombre
 capture bibliotheque --ecran bibliotheque
+capture fichiers --fichiers
+capture bibliotheque-fichiers --fichiers --ecran bibliotheque
+capture barre-fichiers --fichiers --ecran barre
 capture bibliotheque-sombre --ecran bibliotheque --sombre
 capture reglages-general --ecran reglages
 capture reglages-raccourcis --ecran raccourcis
@@ -77,4 +105,3 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
-cat "$log"

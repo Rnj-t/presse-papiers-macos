@@ -50,28 +50,110 @@ enum Thumbnails {
     }
 }
 
-/// Pastille carrée : icône du type, couleur ou miniature.
+/// Icônes des apps installées, gardées en mémoire.
+@MainActor
+enum AppIcons {
+    private static let cache = NSCache<NSString, NSImage>()
+
+    static func icon(for clip: Clip) -> NSImage? { icon(ids: clip.appID.map { [$0] } ?? [], name: clip.appName) }
+
+    /// Cherche par identifiant, puis par nom. `nil` si l'app n'est plus installée.
+    static func icon(ids: [String], name: String) -> NSImage? {
+        let key = (ids + [name]).joined(separator: "\n") as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        let byID = ids.lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)?.path }.first
+        guard let path = byID ?? pathsByName[name] else { return nil }
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        cache.setObject(icon, forKey: key)
+        return icon
+    }
+
+    /// Parcourt les apps à l'avance, pour ne pas ralentir la première ouverture d'un panneau.
+    static func prepare() { Task.detached(priority: .utility) { _ = pathsByName } }
+
+    /// Les anciennes copies ne gardent que le nom de l'app, dans la langue du Mac.
+    private nonisolated static let pathsByName: [String: String] = {
+        let files = FileManager.default
+        func apps(in folder: String, depth: Int) -> [String] {
+            ((try? files.contentsOfDirectory(atPath: folder)) ?? []).flatMap { name -> [String] in
+                let path = folder + "/" + name
+                if name.hasSuffix(".app") { return [path] }
+                return depth > 0 && !name.hasPrefix(".") ? apps(in: path, depth: depth - 1) : []
+            }
+        }
+        let paths = apps(in: "/Applications", depth: 1) + apps(in: NSHomeDirectory() + "/Applications", depth: 1)
+            + apps(in: "/System/Applications", depth: 1) + apps(in: "/System/Library/CoreServices", depth: 0)
+        var found: [String: String] = [:]
+        for path in paths {
+            let shown = files.displayName(atPath: path)
+            let name = shown.hasSuffix(".app") ? String(shown.dropLast(4)) : shown
+            if found[name] == nil { found[name] = path }
+        }
+        return found
+    }()
+}
+
+/// L'icône d'une app, à côté de son nom.
+struct AppIcon: View {
+    let image: NSImage
+    let side: CGFloat
+
+    var body: some View {
+        Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+    }
+}
+
+/// L'icône de l'app d'origine, à côté du texte. Rien si l'app est introuvable : son nom suffit.
+struct SourceIcon: View {
+    let clip: Clip
+    var side: CGFloat = 15
+
+    var body: some View {
+        if let icon = AppIcons.icon(for: clip) {
+            // Les icônes de macOS ont une marge transparente.
+            AppIcon(image: icon, side: side * 1.2).frame(width: side, height: side)
+        }
+    }
+}
+
+/// Case carrée du type de contenu : symbole, couleur copiée, miniature ou type de fichier.
 struct ClipTile: View {
     let clip: Clip
     let store: HistoryFile
+    /// Vrai pour montrer seulement le symbole.
     let hidden: Bool
     var selected = false
-    var side: CGFloat = 28
+    var side: CGFloat = 32
+    /// Vrai pour dessiner un fichier au trait et sans couleur, comme les autres symboles.
+    var plain = false
 
     var body: some View {
         Group {
+            if !hidden, !plain, let kind = clip.fileKind { FileIcon(kind: kind, side: side) } else { square }
+        }
+        .help(label)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    private var label: String { hidden ? clip.kind.label : clip.typeLabel }
+
+    private var square: some View {
+        Group {
             if !hidden, let image = Thumbnails.image(clip, store: store, pixels: 96) {
                 Image(nsImage: image).resizable().scaledToFill()
+            } else if !hidden, let kind = clip.fileKind {
+                FileGlyph(kind: kind, side: side)
             } else {
-                Image(systemName: clip.kind.symbol)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(clip.isLightColor && !hidden ? Color.black : selected || (clip.color != nil && !hidden) ? Color.white : Color.primary)
+                Image(systemName: clip.kind.symbol).font(.system(size: side * 0.46, weight: .medium))
             }
         }
+        .foregroundStyle(clip.isLightColor && !hidden ? Color.black : selected || (clip.color != nil && !hidden) ? Color.white : Color.primary)
         .frame(width: side, height: side)
         .background(background)
         .clipShape(RoundedRectangle(cornerRadius: side / 4))
-        .accessibilityLabel(clip.kind.label)
     }
 
     private var background: Color {
@@ -89,10 +171,13 @@ struct ClipLabel: View {
     var query = SearchQuery("")
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             highlighted(hidden ? "••••••••••••" : clip.title, words: hidden ? [] : query.words).fontWeight(.medium)
-            ClipOrigin(clip: clip, now: now, query: hidden ? SearchQuery("") : query)
-                .foregroundStyle(selected ? Color.white : Color.ink2)
+            HStack(spacing: 6) {
+                SourceIcon(clip: clip)
+                ClipOrigin(clip: clip, now: now, query: hidden ? SearchQuery("") : query)
+            }
+            .foregroundStyle(selected ? Color.white : Color.ink2)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,15 +260,16 @@ struct Notice: View {
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Text(text)
                 .font(.system(size: 11))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(button, action: action).buttonStyle(.pill)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
+        .padding(.vertical, 9)
         .background(Color.fill, in: RoundedRectangle(cornerRadius: 10))
     }
 }

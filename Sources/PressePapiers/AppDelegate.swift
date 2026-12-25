@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var stopSignal: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppIcons.prepare()
         NSApp.setActivationPolicy(.regular)
         NSApp.mainMenu = makeMainMenu()
         do {
@@ -160,14 +161,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSettings(_ tab: SettingsTab = .general) {
         if settings == nil {
-            settings = ContentWindow(title: "Réglages", size: CGSize(width: 780, height: 648), minSize: CGSize(width: 680, height: 420),
+            settings = ContentWindow(title: "Réglages", size: CGSize(width: 848, height: 760), minSize: CGSize(width: 680, height: 420),
                                      name: "reglages", content: SettingsView(model: model, updater: updater, tab: tab))
         }
         settings?.show()
     }
 
     private func showWelcome() {
-        welcome = ContentWindow(title: "", size: CGSize(width: 540, height: 640), minSize: CGSize(width: 540, height: 640), name: "bienvenue",
+        welcome = ContentWindow(title: "", size: CGSize(width: 568, height: 704), minSize: CGSize(width: 568, height: 704), name: "bienvenue",
                                 content: WelcomeView(model: model) { [weak self] in self?.welcome?.window.close() })
         // Aussi quand la fenêtre est fermée par son bouton rouge.
         welcome?.onClose = { [weak self] in if let self { PreferencesStore.save(model.prefs) } }

@@ -92,6 +92,15 @@ struct NoyauTests {
         #expect(label(at(17, 10, 0, year: 2025)) == "mer. 17 déc. 2025")
     }
 
+    @Test func shortDates() {
+        func short(_ d: Date, grouped: Bool = true) -> String { When.short(for: d, now: now, grouped: grouped, calendar: calendar) }
+        #expect(short(now) == "à l’instant")
+        #expect(short(at(22, 18, 24)) == "2 min")
+        #expect(short(at(21, 17, 5)) == "17 h 05")
+        #expect(short(at(21, 17, 5), grouped: false) == "hier, 17 h 05")
+        #expect(short(at(17, 10, 0)) == "jeu. 17 déc.")
+    }
+
     @Test func sections() {
         var pinned = text("épinglé", date: at(1, 8, 0)); pinned.pinned = true
         let clips = [text("a"), text("b", date: at(21, 9, 0)), text("c", date: at(17, 9, 0)), text("d", date: at(1, 9, 0)), pinned]
@@ -267,6 +276,31 @@ struct NoyauTests {
         let history = try JSONDecoder().decode(History.self, from: Data(old.utf8))
         #expect(history.clips.map(\.title) == ["Bonjour"])
         #expect(history.collections.isEmpty)
+        #expect(history.clips.first?.appID == nil)
+    }
+
+    @Test func filesShowTheirType() {
+        #expect(FileKind(paths: ["/a/Devis.PDF"])?.name == "Document PDF")
+        #expect(FileKind(paths: ["/a.docx", "/b.docx"])?.family == .word)
+        #expect(FileKind(paths: ["/a.docx", "/b.pdf"]) == nil)
+        #expect(FileKind(paths: ["/Dossier"]) == nil)
+        #expect(FileKind(paths: ["/Devis v1.2 final"]) == nil)
+        #expect(FileKind(paths: ["/notes.txt"])?.name == "Fichier TXT")
+        let clip = Clip.from(paths: ["/a/budget.xlsx"], appName: "Finder", date: now)!
+        #expect(SearchQuery("excel").matches(clip, now: now))
+    }
+
+    @Test func copiesRememberTheirApp() throws {
+        var first = text("un"), again = text("un")
+        first.appID = "com.apple.Notes"
+        again.appID = "com.apple.mail"
+        var history = History()
+        history.add(first)
+        // Recopié depuis une autre app : l'icône suit la dernière.
+        let id = history.add(again).id
+        history.edit(id, title: "", text: "deux")
+        let saved = try JSONDecoder().decode(History.self, from: JSONEncoder().encode(history))
+        #expect(saved.clips.map(\.appID) == ["com.apple.mail"])
     }
 
     @Test func collectionsKeepTheirClips() throws {

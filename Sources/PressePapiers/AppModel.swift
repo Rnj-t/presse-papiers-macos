@@ -241,6 +241,7 @@ final class AppModel: ObservableObject {
 
     // MARK: Actions
 
+    var targetIcon: NSImage? { Demo.isOn ? AppIcons.icon(ids: ["com.apple.Notes"], name: "Notes") : target?.icon }
     var targetName: String { Demo.isOn ? "Notes" : target?.localizedName ?? "l’app active" }
 
     /// Faux si on sait que macOS refusera : le bouton « Coller » devient alors « Copier ».

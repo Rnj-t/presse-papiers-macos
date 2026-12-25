@@ -22,19 +22,40 @@ enum Demo {
             ("https://developer.apple.com/design/", "Safari", 6),
             ("Bonjour Camille, le devis est validé. On peut lancer la production dès lundi.", "Mail", 2)
         ]
+        // Notes n'est pas ici : son icône doit se retrouver par le nom, comme pour les anciennes copies.
+        let ids = ["Pages": "com.apple.iWork.Pages", "Plans": "com.apple.Maps", "Figma": "com.figma.Desktop", "Xcode": "com.apple.dt.Xcode",
+                   "Safari": "com.apple.Safari", "Mail": "com.apple.mail"]
         var history = History()
         for (index, (text, app, minutes)) in texts.enumerated() {
-            guard let clip = Clip.from(text: text, rtf: app == "Mail" ? georgia(text) : nil, appName: app, date: now.addingTimeInterval(-minutes * 60)) else { continue }
+            guard var clip = Clip.from(text: text, rtf: app == "Mail" ? georgia(text) : nil, appName: app, date: now.addingTimeInterval(-minutes * 60)) else { continue }
+            clip.appID = ids[app]
             history.add(clip)
             if [2, 3].contains(index) { history.togglePin(clip.id) }
             if index == 3, let png = picture() {
-                history.add(Clip(kind: .image, title: "Capture d’écran, crêtes", imageFile: try store.saveImage(png), appName: "Capture",
-                                 date: now.addingTimeInterval(-13 * 60), fingerprint: "i:demo"))
+                var image = Clip(kind: .image, title: "Capture d’écran, crêtes", imageFile: try store.saveImage(png), appName: "Capture",
+                                 date: now.addingTimeInterval(-13 * 60), fingerprint: "i:demo")
+                image.appID = "com.apple.screenshot.launcher"
+                history.add(image)
             }
         }
-        let ids = history.clips.map(\.id)
-        history.addCollection("Réponses types", with: [ids[0]])
-        history.addCollection("Chantier Lyon", with: Array(ids.suffix(3)))
+        let documents = store.folder.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+        let files: [(String, Int, String)] = [
+            ("Note-vocale.m4a", 610_000, "com.apple.MobileSMS"), ("Photos-Vercors.zip", 18_000_000, "com.apple.MobileSMS"),
+            ("Projet-client.pptx", 3_200_000, "com.apple.finder"), ("Planning-chantier.xlsx", 68_000, "com.apple.mail"),
+            ("Compte-rendu.docx", 42_000, "com.apple.mail"), ("Devis-atelier.pdf", 184_000, "com.apple.finder")
+        ]
+        for (index, (name, bytes, app)) in files.enumerated() where CommandLine.arguments.contains("--fichiers") {
+            let url = documents.appendingPathComponent(name)
+            try (name.hasSuffix(".pdf") ? quote() : Data(count: bytes)).write(to: url)
+            let appName = ["com.apple.MobileSMS": "Messages", "com.apple.finder": "Finder"][app] ?? "Mail"
+            guard var clip = Clip.from(paths: [url.path], appName: appName, date: now.addingTimeInterval(Double(index - 7) * 10)) else { continue }
+            clip.appID = app
+            history.add(clip)
+        }
+        let clipIDs = history.clips.map(\.id)
+        history.addCollection("Réponses types", with: [clipIDs[0]])
+        history.addCollection("Chantier Lyon", with: Array(clipIDs.suffix(3)))
         history.addCollection("Charte graphique", with: history.clips.filter { $0.kind == .color || $0.kind == .image }.map(\.id))
         try store.save(history)
         return store
@@ -111,6 +132,29 @@ enum Demo {
             return true
         }
         return image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:])
+    }
+
+    /// Un devis de deux pages.
+    private static func quote() -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: 595, height: 842)
+        guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
+        for page in 1...2 {
+            context.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+            NSColor(red: 0.31, green: 0.44, blue: 0.5, alpha: 1).setFill()
+            CGRect(x: 0, y: 816, width: 595, height: 26).fill()
+            CGRect(x: 50, y: 530, width: 495, height: 40).fill()
+            ((page == 1 ? "Devis" : "Conditions") as NSString).draw(at: CGPoint(x: 50, y: 715), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 54)])
+            for (index, line) in ["Établi en chêne  1 480 €", "Rayonnages  920 €", "Pose et réglages  640 €", "Livraison à Lyon  160 €"].enumerated() {
+                (line as NSString).draw(at: CGPoint(x: 60, y: 485 - CGFloat(index) * 46), withAttributes: [.font: NSFont.systemFont(ofSize: 22)])
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return data as Data
     }
 
     private static func georgia(_ text: String) -> Data? {
