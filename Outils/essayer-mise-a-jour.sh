@@ -57,7 +57,18 @@ codesign --verify --strict -R="${avant#*=> }" "$app"
 processus
 grep -rq 'Copie avant la mise' "$HOME/Library/Application Support/Presse-papiers"
 [ ! -e "$dossier/refusee" ]
+[ ! -e "$dossier/precedente" ]
 echo "Mise à jour réussie, historique conservé"
+
+# Une ancienne copie, lancée depuis le dossier de travail, ne doit ni se remplacer ni se supprimer.
+ancienne="$dossier/precedente/Presse-papiers.app"
+ditto "$essai/1001/Presse-papiers.app" "$ancienne"
+if Ressources/remplacer.sh 999999 "$ancienne" "$essai/1003/Presse-papiers.app" "$dossier" 1003; then
+  echo "L'ancienne copie aurait dû être refusée." >&2; exit 1
+fi
+[ -e "$ancienne/Contents/Info.plist" ]
+[ ! -e "$dossier/refusee" ]
+echo "Ancienne copie laissée intacte"
 
 if remplacer 1003; then echo "La version cassée aurait dû être refusée." >&2; exit 1; fi
 sleep 3

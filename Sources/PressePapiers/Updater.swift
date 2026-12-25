@@ -42,7 +42,20 @@ final class Updater: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 16) { self.tick() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 16) {
+            self.removePrevious()
+            self.tick()
+        }
+    }
+
+    /// Vrai si cette app est une ancienne copie rangée par une mise à jour, que macOS a lancée à la place de celle d'Applications.
+    private var isOldCopy: Bool { Bundle.main.bundleURL.path.hasPrefix(folder.path + "/") }
+
+    /// Jusqu'à la version 0.3 (13), le script laissait l'ancienne app dans ce dossier, et macOS pouvait la lancer.
+    /// Appelé une fois le remplacement terminé : le script n'en a plus besoin.
+    private func removePrevious() {
+        guard !isOldCopy else { return }
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("precedente", isDirectory: true))
     }
 
     private func tick() {
@@ -95,6 +108,9 @@ final class Updater: ObservableObject {
             .flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
         guard release.isUseful(current: Self.build, refused: refused) else { return nil }
 
+        guard !isOldCopy else {
+            throw Failure(message: "Cette app est une ancienne copie. Ouvre Presse-papiers depuis le dossier Applications.")
+        }
         let current = Bundle.main.bundleURL
         let files = FileManager.default
         // Une app ouverte depuis Téléchargements tourne parfois dans une copie en lecture seule.

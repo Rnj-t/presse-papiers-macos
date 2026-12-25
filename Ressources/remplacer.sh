@@ -12,12 +12,16 @@ ouvrir() { open -g "$app"; }
 # Ne plus proposer cette version : sinon l'app se fermerait toutes les six heures pour rien.
 refuser() { echo "$numero" > "$dossier/refusee"; noter "$1"; }
 
+# macOS peut lancer une ancienne copie rangée ici. La remplacer viderait ce dossier, donc supprimerait l'app en cours.
+case "$app" in "$dossier"/*) noter "l'app ouverte est une ancienne copie, rien n'a changé"; exit 1 ;; esac
+
 for _ in $(seq 60); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
 if kill -0 "$pid" 2>/dev/null; then noter "l'app ne s'est pas fermée, rien n'a changé"; exit 1; fi
 
 rm -rf "$precedente"
 mkdir -p "$precedente"
-if ! mv "$app" "$precedente/Presse-papiers.app"; then
+# Sans « .app » : ni Spotlight ni macOS ne doivent pouvoir lancer cette copie.
+if ! mv "$app" "$precedente/Presse-papiers"; then
   refuser "macOS a refusé de déplacer l'app, rien n'a changé"
   ouvrir
   exit 1
@@ -31,11 +35,11 @@ demarre() {
   tourne
 }
 if demarre; then
-  rm -rf "$nouvelle"
+  rm -rf "$nouvelle" "$precedente"
   noter "version $numero installée"
 else
   refuser "la version $numero n'a pas démarré, la précédente est remise en place"
   rm -rf "${app:?}"
-  ditto "$precedente/Presse-papiers.app" "$app" && ouvrir
+  ditto "$precedente/Presse-papiers" "$app" && rm -rf "$precedente" && ouvrir
   exit 1
 fi
