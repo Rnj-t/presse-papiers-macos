@@ -68,8 +68,11 @@ enum AppIcons {
         return icon
     }
 
+    /// Parcourt les apps à l'avance, pour ne pas ralentir la première ouverture d'un panneau.
+    static func prepare() { Task.detached(priority: .utility) { _ = pathsByName } }
+
     /// Les anciennes copies ne gardent que le nom de l'app, dans la langue du Mac.
-    private static let pathsByName: [String: String] = {
+    private nonisolated static let pathsByName: [String: String] = {
         let files = FileManager.default
         func apps(in folder: String, depth: Int) -> [String] {
             ((try? files.contentsOfDirectory(atPath: folder)) ?? []).flatMap { name -> [String] in

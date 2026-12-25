@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var stopSignal: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppIcons.prepare()
         NSApp.setActivationPolicy(.regular)
         NSApp.mainMenu = makeMainMenu()
         do {
