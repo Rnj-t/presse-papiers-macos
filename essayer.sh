@@ -48,9 +48,13 @@ open "$app"
 sleep 2
 screencapture -x dist/panneau-dock.png
 grep 'Dock :' "$log" | tail -1
-# Au survol d'une ligne, le bouton de la pile remplace l'heure et l'app.
-swift Outils/survoler.swift 800 490 && sleep 1
+# Au survol d'une copie, le bouton de la pile apparaît. Un clic la copie, et sa confirmation ne déplace rien.
+swift Outils/survoler.swift 800 505 && sleep 1
 screencapture -x dist/panneau-dock-survol.png
+swift Outils/survoler.swift 800 505 clic
+screencapture -x dist/panneau-dock-clic.png
+if [ "$(pbpaste)" = 'Copie faite pendant l’essai' ]; then echo "Le clic dans le panneau du Dock n'a rien copié." >&2; exit 1; fi
+echo "Copie au clic dans le panneau du Dock"
 swift Outils/survoler.swift 10 10
 
 for _ in $(seq 15); do grep -q 'Vercors' "$history" && break; sleep 1; done
@@ -121,3 +125,11 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
+
+# Le panneau du Dock en sombre, avec des fichiers.
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien --sombre --fichiers
+sleep 6
+open "$app"
+sleep 2
+screencapture -x dist/panneau-dock-sombre.png
+pkill -x PressePapiers
