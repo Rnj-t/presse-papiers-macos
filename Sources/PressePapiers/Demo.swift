@@ -12,6 +12,13 @@ enum Demo {
     /// Fait comme si une mise à jour était prête.
     static let hasUpdate = isOn && CommandLine.arguments.contains("--maj")
 
+    // PROVISOIRE : variantes de l'encadré.
+    static let variant = CommandLine.arguments.firstIndex(of: "--variante").flatMap { Int(CommandLine.arguments[$0 + 1]) } ?? 0
+    static func dump(_ view: NSView, _ depth: Int = 0) {
+        Log.write("ESSAI \(variant) " + String(repeating: "  ", count: depth) + "\(type(of: view)) \(view.frame) marges \(view.safeAreaInsets)".prefix(220))
+        if depth < 5 { view.subviews.forEach { dump($0, depth + 1) } }
+    }
+
     static func makeStore() throws -> HistoryFile {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Presse-papiers-demo", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)

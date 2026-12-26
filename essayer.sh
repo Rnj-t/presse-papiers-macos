@@ -108,6 +108,7 @@ capture() {
   echo "Écran : $1"
   open "$app" --args --demo --fond "$PWD/Outils/fond.svg" "${@:2}"
   attendre 3
+  case "$1" in essai-*) sleep 4;; esac
   screencapture -x "dist/$1.png"
   pkill -x PressePapiers
   sleep 1
@@ -127,6 +128,14 @@ capture bienvenue --ecran bienvenue
 capture verrou --verrou
 capture maj-reglages --ecran reglages --maj
 capture maj-barre --ecran barre --sombre --maj
+
+# PROVISOIRE
+for v in 1 2 3 4; do capture "essai-$v" --ecran bibliotheque --maj --variante $v; done
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran bibliotheque --variante 5
+sleep 7
+screencapture -x dist/essai-5.png
+pkill -x PressePapiers
+sleep 1
 
 # Une mise à jour attend : la bibliothèque et le panneau du Dock le disent, avec ce qui la retient.
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran bibliotheque --maj
