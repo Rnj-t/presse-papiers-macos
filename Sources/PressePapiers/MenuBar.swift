@@ -16,9 +16,9 @@ final class MenuBar {
     private var closedAt = Date.distantPast
     private var observer: AnyCancellable?
 
-    init(model: AppModel) {
+    init(model: AppModel, updater: Updater) {
         self.model = model
-        panel = FloatingPanel(size: Self.size, content: MenuBarView(state: state, model: model).frame(maxHeight: .infinity, alignment: .top))
+        panel = FloatingPanel(size: Self.size, content: MenuBarView(state: state, model: model, updater: updater).frame(maxHeight: .infinity, alignment: .top))
         panel.holdsOpen = { model.authenticating }
         panel.onKey = { [weak self] event in self?.handle(event) ?? false }
         observer = model.$paused.sink { [weak self] in self?.item?.button?.appearsDisabled = $0 }
@@ -83,6 +83,7 @@ final class MenuBar {
 struct MenuBarView: View {
     @ObservedObject var state: DockState
     @ObservedObject var model: AppModel
+    @ObservedObject var updater: Updater
 
     private var status: String {
         if !model.message.isEmpty { return model.message }
@@ -123,6 +124,10 @@ struct MenuBarView: View {
                 .padding(.horizontal, 12)
                 .frame(height: 38)
                 if model.history.canUndo { MenuRow(title: "Annuler l’effacement", key: "⌘Z") { model.undo() } }
+            }
+            if updater.wait?.allowsInstall == true, let version = updater.readyVersion {
+                line
+                MenuRow(title: "Installer la mise à jour", key: version) { updater.installNow() }
             }
             line
             MenuRow(title: "Ouvrir le panneau rapide", key: model.prefs.label(.quickPanel)) { model.openQuickPanel?() }

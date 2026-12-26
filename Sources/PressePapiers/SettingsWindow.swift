@@ -184,7 +184,9 @@ private struct GeneralSettings: View {
         case .checking: "Recherche en cours…"
         case .upToDate: "Tu as la dernière version."
         case .ready(let version):
-            model.prefs.updatesAutomatically ? "La version \(version) s’installera quand l’app ne servira pas." : "La version \(version) est prête."
+            model.prefs.updatesAutomatically
+                ? "La version \(version) s’installera \(updater.wait?.when(inside: .settings) ?? "quand l’app ne servira pas")."
+                : "La version \(version) est prête."
         case .failed(let message): message
         }
     }

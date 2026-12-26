@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Noyau
 
 /// Cherche les nouvelles versions publiées sur GitHub, les vérifie, puis remplace l'app quand elle ne sert pas.
@@ -10,7 +11,13 @@ final class Updater: ObservableObject {
         case failed(String)
     }
 
-    @Published private(set) var state = State.idle
+    @Published private(set) var state = State.idle { didSet { refresh() } }
+    /// Ce qui retient la mise à jour prête. `nil` si rien n'est prêt, ou si elle va s'installer seule.
+    @Published private(set) var wait: UpdateWait?
+    var findWait: (() -> UpdateWait?)?
+    /// Montre l'erreur d'une installation demandée depuis un panneau.
+    var showFailure: (() -> Void)?
+    private var changes: AnyCancellable?
     /// Faux tant qu'un redémarrage gênerait : fenêtre ouverte, pile remplie, pause en cours.
     var canRestart: (() -> Bool)?
     var isAutomatic: (() -> Bool)?
@@ -36,7 +43,29 @@ final class Updater: ObservableObject {
 
     init(folder: URL) { self.folder = folder }
 
+    /// Suit ce qui peut retenir une mise à jour : l'état de l'app et ses fenêtres.
+    func follow(_ model: AppModel) {
+        let windows = [NSWindow.didBecomeKeyNotification, NSWindow.willCloseNotification,
+                       NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification,
+                       NSApplication.didHideNotification, NSApplication.didUnhideNotification]
+            .map { NotificationCenter.default.publisher(for: $0).map { _ in () }.eraseToAnyPublisher() }
+        // Ces annonces précèdent parfois le changement : le lire juste après.
+        changes = Publishers.MergeMany(windows + [model.objectWillChange.map { _ in () }.eraseToAnyPublisher()])
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in MainActor.assumeIsolated { self?.refresh() } }
+    }
+
+    private func refresh() {
+        var new: UpdateWait?
+        if case .ready = state, isAutomatic?() == true { new = findWait?() }
+        if new != wait { wait = new }
+    }
+
+    /// « 0.3 (66) », quand une mise à jour est prête.
+    var readyVersion: String? { if case .ready(let version) = state { version } else { nil } }
+
     func start() {
+        if Demo.hasUpdate { state = .ready("\(Self.version) (\(Self.build + 1))") }
         guard !Demo.isOn else { return }
         // Un minuteur de six heures s'arrêterait pendant la veille : comparer l'heure réelle, chaque minute.
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
@@ -161,6 +190,12 @@ final class Updater: ObservableObject {
     }
 
     // MARK: Remplacement
+
+    /// À la demande, depuis un panneau : une erreur ne doit pas passer inaperçue.
+    func installNow() {
+        install()
+        if case .failed = state { showFailure?() }
+    }
 
     /// Un script prend le relais : il attend la fermeture, remplace l'app, la relance, et remet l'ancienne en cas d'échec.
     func install() {

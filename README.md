@@ -18,7 +18,7 @@ Gestionnaire de presse-papiers gratuit et open source pour macOS 26 et plus, sur
 2. Au premier lancement, macOS prévient qu'il ne peut pas vérifier l'app : elle n'est pas validée par Apple, ce qui demande un abonnement payant. Pour l'ouvrir quand même : Réglages Système, Confidentialité et sécurité, « Ouvrir quand même ». Tu peux aussi lire le code et la compiler toi-même.
 3. Pour coller directement dans une autre app, macOS demande une autorisation. Depuis macOS 27.3, elle se donne app par app, dans Confidentialité et sécurité, « Ignorer les protections du système et des apps ». Sans elle, l'app copie et tu colles avec ⌘V.
 
-Ensuite, l'app installe elle-même ses mises à jour quand elle ne sert pas. Cela se désactive dans Réglages, Général.
+Ensuite, l'app installe elle-même ses mises à jour quand elle ne sert pas. Si une fenêtre ouverte, la pile ou une pause la retient, elle l'indique dans ses panneaux. Cela se désactive dans Réglages, Général.
 
 ## Tes données
 
