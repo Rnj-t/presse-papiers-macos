@@ -240,9 +240,15 @@ struct LibraryView: View {
         }
         .navigationSplitViewColumnWidth(min: 200, ideal: 236, max: 300)
         .safeAreaInset(edge: .bottom) {
-            if Demo.variant != 3 { footer }
+            VStack(alignment: .leading, spacing: 0) {
+                if let wait = updater.wait { update(wait) }
+                Button { model.openSettings?() } label: {
+                    Label("Réglages…", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .padding(16)
+            }
         }
-        .modifier(Under(on: Demo.variant == 3) { footer })
         .alert(isNew ? "Nouvelle collection" : "Renommer la collection",
                isPresented: Binding(get: { state.naming != nil }, set: { if !$0 { state.naming = nil } })) {
             TextField("Nom", text: $state.name)
@@ -261,23 +267,14 @@ struct LibraryView: View {
         }
     }
 
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let wait = updater.wait { update(wait) }
-            Button { model.openSettings?() } label: {
-                Label("Réglages…", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .padding(16)
-        }
-    }
-
     private func update(_ wait: UpdateWait) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Mise à jour prête").font(.system(size: 13, weight: .semibold))
+                // Deux lignes réservées : avec `fixedSize`, le contenu devenait plus court que la fenêtre.
                 Text("Elle s’installera \(wait.when(inside: .library)).").font(.system(size: 11))
-                    .modifier(Wrap())
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
             }
             if wait.allowsInstall { Button("Installer") { updater.installNow() }.buttonStyle(.pill) }
         }
@@ -549,20 +546,5 @@ private struct ClipCard: View {
             .font(clip.kind == .code ? .system(size: 11, design: .monospaced) : .system(size: 13))
             .lineSpacing(3)
             .padding(.horizontal, 16).padding(.top, 16)
-    }
-}
-
-// PROVISOIRE
-private struct Under<Footer: View>: ViewModifier {
-    let on: Bool
-    @ViewBuilder let footer: () -> Footer
-    func body(content: Content) -> some View {
-        if on { VStack(spacing: 0) { content; footer() } } else { content }
-    }
-}
-
-private struct Wrap: ViewModifier {
-    func body(content: Content) -> some View {
-        if Demo.variant == 4 { content.lineLimit(2, reservesSpace: true) } else { content.fixedSize(horizontal: false, vertical: true) }
     }
 }

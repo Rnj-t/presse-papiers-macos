@@ -65,9 +65,7 @@ final class Updater: ObservableObject {
     var readyVersion: String? { if case .ready(let version) = state { version } else { nil } }
 
     func start() {
-        if Demo.hasUpdate {
-            DispatchQueue.main.asyncAfter(deadline: .now() + (Demo.variant == 1 ? 3 : 0)) { self.state = .ready("\(Self.version) (\(Self.build + 1))") }
-        }
+        if Demo.hasUpdate { state = .ready("\(Self.version) (\(Self.build + 1))") }
         guard !Demo.isOn else { return }
         // Un minuteur de six heures s'arrêterait pendant la veille : comparer l'heure réelle, chaque minute.
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in

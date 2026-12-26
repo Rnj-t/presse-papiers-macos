@@ -240,12 +240,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "bibliotheque":
             library.selectFirst()
             library.show()
-            if Demo.variant > 0, let view = library.window.contentView {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-                    Log.write("ESSAI \(Demo.variant) fenêtre \(self.library.window.frame)")
-                    Demo.dump(view)
-                }
-            }
         case "reglages": showSettings()
         case "raccourcis": showSettings(.shortcuts)
         case "confidentialite": showSettings(.privacy)
