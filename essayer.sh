@@ -128,6 +128,22 @@ capture verrou --verrou
 capture maj-reglages --ecran reglages --maj
 capture maj-barre --ecran barre --sombre --maj
 
+# Le parcours de mise à jour, étape par étape.
+for etape in ajour recherche telechargement verification prete redemarrage installee erreur retour; do
+  capture "parcours-$etape" --ecran maj --maj --etape "$etape"
+done
+capture parcours-pile --ecran maj-pile --maj
+capture parcours-sombre --ecran maj --etape telechargement --sombre
+capture parcours-barre --ecran barre --etape telechargement
+capture parcours-reglages --ecran reglages --etape telechargement
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien --etape installee
+sleep 4
+open "$app"
+sleep 2
+screencapture -x dist/parcours-dock.png
+pkill -x PressePapiers
+sleep 1
+
 # Une mise à jour attend : la bibliothèque et le panneau du Dock le disent, avec ce qui la retient.
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran bibliotheque --maj
 attendre 3

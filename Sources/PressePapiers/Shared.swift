@@ -279,6 +279,8 @@ struct Notice: View {
     let text: String
     let button: String?
     let action: () -> Void
+    /// Un bouton pour fermer le bandeau, s'il peut l'être.
+    var close: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -289,6 +291,12 @@ struct Notice: View {
             .font(.system(size: 11))
             .frame(maxWidth: .infinity, alignment: .leading)
             if let button { Button(button, action: action).buttonStyle(.pill) }
+            if let close {
+                Button(action: close) { Image(systemName: "xmark").font(.system(size: 11, weight: .medium)).frame(width: 20, height: 28).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .help("Fermer")
+                    .accessibilityLabel("Fermer")
+            }
         }
         .padding(.leading, 12)
         .padding(.trailing, 10)

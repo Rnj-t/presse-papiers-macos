@@ -152,6 +152,9 @@ struct DockView: View {
         if let wait = updater.wait {
             Notice(title: "Mise à jour prête", text: "Elle s’installera \(wait.when()).", button: wait.allowsInstall ? "Installer" : nil,
                    action: { updater.installNow() })
+        } else if let version = updater.installed {
+            Notice(title: "Mise à jour installée", text: "Tu utilises la version \(version).", button: "Nouveautés", action: { updater.showNews() },
+                   close: { updater.dismissNews() })
         }
         if model.readDenied {
             Notice(text: "macOS refuse l’accès au presse-papiers.", button: "Autoriser…", action: SystemSettings.openPastePermission)

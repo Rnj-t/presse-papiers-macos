@@ -247,6 +247,7 @@ struct LibraryView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(16)
+                VersionLabel()
             }
         }
         .alert(isNew ? "Nouvelle collection" : "Renommer la collection",

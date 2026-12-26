@@ -9,8 +9,25 @@ enum Demo {
     /// Montre l'écran verrouillé, sans demander Touch ID.
     static let isLocked = isOn && CommandLine.arguments.contains("--verrou")
 
-    /// Fait comme si une mise à jour était prête.
-    static let hasUpdate = isOn && CommandLine.arguments.contains("--maj")
+    /// Fait comme si une mise à jour était prête (`--maj`), ou en était à une autre étape (`--etape nom`).
+    static var update: UpdateState? {
+        guard isOn else { return nil }
+        let arguments = CommandLine.arguments, new = "\(Updater.version) (\(Updater.build + 1))"
+        let name = arguments.firstIndex(of: "--etape").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+        switch name {
+        case "ajour": return .upToDate
+        case "recherche": return .searching
+        case "telechargement": return .downloading(new, received: 636_000, total: 1_200_000)
+        case "verification": return .verifying(new)
+        case "redemarrage": return .restarting(new)
+        case "installee": return .installed(Updater.label)
+        case "erreur": return .failed(.download, "Pas de réponse de GitHub. Vérifie ta connexion.")
+        case "retour": return .rolledBack(new)
+        default: return arguments.contains("--maj") ? .ready(new) : nil
+        }
+    }
+
+    static let news = ["Affiche chaque étape d’une mise à jour, et la version de l’app."]
 
     static func makeStore() throws -> HistoryFile {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Presse-papiers-demo", isDirectory: true)

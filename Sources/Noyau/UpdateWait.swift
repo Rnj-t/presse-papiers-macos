@@ -27,6 +27,17 @@ public enum UpdateWait: Equatable, Sendable {
     /// Faux si relancer l'app viderait la pile, reprendrait l'enregistrement ou perdrait une modification.
     public var allowsInstall: Bool { self == .library || self == .settings || self == .windows }
 
+    /// Ce que relancer l'app ferait perdre : suite de « Redémarrer maintenant… ». `nil` si rien ne serait perdu.
+    public func loss(stackCount: Int) -> String? {
+        switch self {
+        case .stack: stackCount == 1 ? "effacerait l’élément en attente" : "effacerait les \(stackCount) éléments en attente"
+        case .pause: "ferait reprendre l’enregistrement"
+        case .ignoreNext: "ferait enregistrer la prochaine copie"
+        case .editing: "ferait perdre ta modification"
+        case .library, .settings, .windows: nil
+        }
+    }
+
     /// Suite de « Elle s'installera… ». `inside` : la phrase s'affiche dans la fenêtre qui retient la mise à jour.
     public func when(inside: UpdateWait? = nil) -> String {
         if self == inside { return "quand tu fermeras cette fenêtre" }

@@ -8,28 +8,38 @@ import UniformTypeIdentifiers
 class ContentWindow: NSObject, NSWindowDelegate {
     let window: NSWindow
     var onClose: (() -> Void)?
+    /// La fenêtre prend la taille de son contenu, et ne se redimensionne pas à la main.
+    private let fits: Bool
 
-    init(title: String, size: CGSize, minSize: CGSize, name: String, content: some View) {
+    init(title: String, size: CGSize, minSize: CGSize, name: String, fits: Bool = false, content: some View) {
+        self.fits = fits
         window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: true)
+                          styleMask: fits ? [.titled, .closable, .miniaturizable] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: true)
         super.init()
         let hosting = NSHostingController(rootView: content)
-        hosting.sizingOptions = []
+        hosting.sizingOptions = fits ? [.preferredContentSize] : []
         hosting.sceneBridgingOptions = [.toolbars, .title]
         window.contentViewController = hosting
         window.title = title
         window.toolbarStyle = .unified
-        window.contentMinSize = minSize
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.setContentSize(size)
+        if !fits {
+            window.contentMinSize = minSize
+            window.setContentSize(size)
+        }
         window.center()
-        if !Demo.isOn { window.setFrameAutosaveName(name) }
+        if !Demo.isOn, !fits { window.setFrameAutosaveName(name) }
     }
 
     var isVisible: Bool { window.isVisible }
 
     func show() {
+        if fits, !window.isVisible {
+            window.layoutIfNeeded()
+            window.center()
+        }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
@@ -88,11 +98,14 @@ struct SettingsView: View {
             }
             .navigationSplitViewColumnWidth(220)
             .safeAreaInset(edge: .bottom) {
-                Button { model.openLibrary?() } label: {
-                    Label("Bibliothèque", systemImage: "square.grid.2x2").frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Button { model.openLibrary?() } label: {
+                        Label("Bibliothèque", systemImage: "square.grid.2x2").frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(16)
+                    VersionLabel()
                 }
-                .buttonStyle(.plain)
-                .padding(16)
             }
         } detail: {
             Form {
@@ -156,14 +169,22 @@ private struct GeneralSettings: View {
             Option("Installer les mises à jour automatiquement", "L’app interroge GitHub toutes les six heures, sans rien envoyer sur toi ni tes copies.",
                    $model.prefs.updatesAutomatically)
             LabeledContent {
-                if case .ready = updater.state {
-                    Button("Installer et relancer") { updater.install() }
+                if case .ready = updater.state, updater.hold?.allowsInstall != false {
+                    Button("Installer et relancer") { updater.installNow() }
+                } else if updater.state.isBusy || updater.readyVersion != nil {
+                    Button("Voir les étapes") { updater.openWindow?() }
                 } else {
-                    Button("Rechercher") { updater.check() }.disabled(updater.state == .checking)
+                    Button("Rechercher") {
+                        updater.openWindow?()
+                        updater.check()
+                    }
                 }
             } label: {
-                Text("Version \(Updater.version) (\(Updater.build))")
+                Text("Version \(Updater.label)")
                 if let note { Text(note) }
+                if case .downloading = updater.state {
+                    ProgressView(value: updater.state.fraction).progressViewStyle(.linear).accessibilityLabel("Téléchargement")
+                }
             }
         }
         Section {
@@ -181,13 +202,18 @@ private struct GeneralSettings: View {
     private var note: String? {
         switch updater.state {
         case .idle: nil
-        case .checking: "Recherche en cours…"
+        case .searching: "Recherche en cours…"
+        case .downloading(let version, _, _): "Téléchargement de la version \(version), \(updater.state.amount)."
+        case .verifying(let version): "Vérification de la version \(version)."
+        case .restarting: "Installation, l’app se relance…"
+        case .installed: "Mise à jour installée."
+        case .rolledBack(let version): "La version \(version) n’a pas pu s’installer. Celle-ci est restée en place."
         case .upToDate: "Tu as la dernière version."
         case .ready(let version):
             model.prefs.updatesAutomatically
                 ? "La version \(version) s’installera \(updater.wait?.when(inside: .settings) ?? "quand l’app ne servira pas")."
                 : "La version \(version) est prête."
-        case .failed(let message): message
+        case .failed(_, let message): message
         }
     }
 }
