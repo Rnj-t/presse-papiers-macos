@@ -49,9 +49,9 @@ sleep 2
 screencapture -x dist/panneau-dock.png
 grep 'Dock :' "$log" | tail -1
 # Au survol d'une copie, le bouton de la pile apparaît. Un clic la copie, et sa confirmation ne déplace rien.
-swift Outils/survoler.swift 800 505 && sleep 1
+swift Outils/survoler.swift 800 530 && sleep 1
 screencapture -x dist/panneau-dock-survol.png
-swift Outils/survoler.swift 800 505 clic
+swift Outils/survoler.swift 800 530 clic
 screencapture -x dist/panneau-dock-clic.png
 if [ "$(pbpaste)" = 'Copie faite pendant l’essai' ]; then echo "Le clic dans le panneau du Dock n'a rien copié." >&2; exit 1; fi
 echo "Copie au clic dans le panneau du Dock"
