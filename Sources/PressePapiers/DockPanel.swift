@@ -172,27 +172,38 @@ struct DockView: View {
         SearchField(text: $state.query, fontSize: 13, placeholder: "Rechercher", framed: true)
     }
 
+    private static let bottom = "bas"
+
     private func previous(_ clips: [Clip], query: SearchQuery, isEmpty: Bool) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(ClipSection.group(clips, now: state.now).reversed()) { section in
-                    SectionTitle(section.title).padding(.init(top: 12, leading: 8, bottom: 6, trailing: 8))
-                    ForEach(section.clips.reversed()) { clip in
-                        DockRow(clip: clip, model: model, now: state.now, query: query, feedback: feedback(clip),
-                                copy: { copy(clip) }, zoom: { state.zoomed = clip })
-                        if clip.id != section.clips.first?.id {
-                            Divider().padding(.init(top: 2, leading: 54, bottom: 2, trailing: 8))
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(ClipSection.group(clips, now: state.now).reversed()) { section in
+                        SectionTitle(section.title).padding(.init(top: 12, leading: 8, bottom: 6, trailing: 8))
+                        ForEach(section.clips.reversed()) { clip in
+                            DockRow(clip: clip, model: model, now: state.now, query: query, feedback: feedback(clip),
+                                    copy: { copy(clip) }, zoom: { state.zoomed = clip })
+                            if clip.id != section.clips.first?.id {
+                                Divider().padding(.init(top: 2, leading: 54, bottom: 2, trailing: 8))
+                            }
                         }
                     }
-                }
-                if isEmpty {
-                    Text(emptyText).foregroundStyle(Color.ink2).padding(8)
+                    if isEmpty {
+                        Text(emptyText).foregroundStyle(Color.ink2).padding(8)
+                    }
+                    Color.clear.frame(height: 1).id(Self.bottom)
                 }
             }
+            .defaultScrollAnchor(.bottom)
+            .scrollIndicators(.never)
+            .frame(maxHeight: .infinity)
+            .task {
+                // La hauteur des lignes pas encore affichées est estimée : sans ce rappel, la dernière serait coupée.
+                proxy.scrollTo(Self.bottom, anchor: .bottom)
+                try? await Task.sleep(for: .milliseconds(60))
+                proxy.scrollTo(Self.bottom, anchor: .bottom)
+            }
         }
-        .defaultScrollAnchor(.bottom)
-        .scrollIndicators(.never)
-        .frame(maxHeight: .infinity)
         .id("\(state.openings) \(state.query)") // Une nouvelle liste repart du bas.
     }
 
@@ -223,7 +234,7 @@ struct DockView: View {
 
     private func pin(_ clip: Clip, isLast: Bool) -> some View {
         DockPin(clip: clip, model: model, now: state.now, feedback: feedback(clip)) { copy(clip) }
-            .overlay(alignment: .trailing) { if !isLast { Divider().frame(height: 20) } }
+            .overlay(alignment: .trailing) { if !isLast { Rectangle().fill(.separator).frame(width: 1, height: 20) } }
     }
 
     private func feedback(_ clip: Clip) -> CopyFeedback? { state.feedback?.id == clip.id ? state.feedback : nil }
