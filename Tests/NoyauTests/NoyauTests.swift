@@ -109,25 +109,6 @@ struct NoyauTests {
         #expect(!SearchQuery("devis").matches(secret, now: now, calendar: calendar))
     }
 
-    // Mesure provisoire, retirée avant la fusion.
-    @Test func mesure() {
-        let clips = (0..<500).map { text(String(repeating: "Réunion reportée, salle Garance \($0). ", count: 600)) }
-        let clock = ContinuousClock()
-        func time(_ name: String, _ body: () -> Int) {
-            var n = 0
-            let t = clock.measure { n = body() }
-            print("MESURE \(name) : \(t), \(n) trouvées")
-        }
-        for word in ["garance", "introuvable"] {
-            time("avant, \(word)") { clips.filter { SearchQuery.fold([$0.title, $0.appName, $0.typeLabel, $0.text, ""].joined(separator: "\n")).contains(word) }.count }
-        }
-        time("préparation") { SearchQuery.prepare(clips); return 0 }
-        for word in ["garance", "introuvable"] {
-            time("après, \(word)") { clips.filter { SearchQuery(word).matches($0, now: now) }.count }
-            time("après, \(word), répétée") { clips.filter { SearchQuery(word).matches($0, now: now) }.count }
-        }
-    }
-
     @Test func datesLabels() {
         func label(_ d: Date) -> String { When.label(for: d, now: now, calendar: calendar) }
         #expect(label(now) == "à l’instant")
