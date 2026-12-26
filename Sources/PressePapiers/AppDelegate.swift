@@ -272,7 +272,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func applicationWillTerminate(_ notification: Notification) { model?.saveNow() }
+    func applicationWillTerminate(_ notification: Notification) {
+        // En quittant, macOS ferme les fenêtres : l'annonce d'une mise à jour n'a pas été vue pour autant.
+        updateWindow?.onClose = nil
+        model?.saveNow()
+    }
 
     /// Clic sur l'icône du Dock.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

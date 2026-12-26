@@ -27,7 +27,8 @@ remplacer() {
 }
 
 journal="$HOME/Library/Logs/Presse-papiers.log"
-trap 'echo "Journal :"; tail -30 "$journal"' EXIT
+notes="$HOME/Library/Application Support/Presse-papiers-mises-a-jour"
+trap 'echo "Journal :"; tail -30 "$journal"; ls -l "$notes" 2>/dev/null || true' EXIT
 
 preparer 1001; preparer 1002; preparer 1003 casse
 ditto "$essai/1001/Presse-papiers.app" "$app"
@@ -89,7 +90,6 @@ processus
 echo "Disque plein : rien n'a changé"
 
 # Après le redémarrage, l'app dit ce qui s'est passé, d'après la note laissée par la précédente.
-notes="$HOME/Library/Application Support/Presse-papiers-mises-a-jour"
 mkdir -p "$notes"
 relancer() {
   kill -TERM "$(processus)"
