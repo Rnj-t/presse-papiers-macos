@@ -27,6 +27,21 @@ enum Demo {
         }
     }
 
+    /// `--limites plein` remplit l'historique. `--limites sans` retire les limites.
+    private static var limits: String? {
+        let arguments = CommandLine.arguments
+        return arguments.firstIndex(of: "--limites").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+    }
+
+    static var preferences: Preferences {
+        var preferences = Preferences()
+        if limits == "sans" {
+            preferences.maxCount = nil
+            preferences.maxBytes = nil
+        }
+        return preferences
+    }
+
     static let news = ["Affiche chaque étape d’une mise à jour, et la version de l’app."]
 
     static func makeStore() throws -> HistoryFile {
@@ -46,6 +61,9 @@ enum Demo {
         let ids = ["Pages": "com.apple.iWork.Pages", "Plans": "com.apple.Maps", "Figma": "com.figma.Desktop", "Xcode": "com.apple.dt.Xcode",
                    "Safari": "com.apple.Safari", "Mail": "com.apple.mail"]
         var history = History()
+        for index in 0..<(limits == "plein" ? 500 : 0) {
+            Clip.from(text: "Note \(index + 1)", appName: "Notes", date: now.addingTimeInterval(Double(index - 5000) * 60)).map { _ = history.add($0) }
+        }
         for (index, (text, app, minutes)) in texts.enumerated() {
             guard var clip = Clip.from(text: text, rtf: app == "Mail" ? georgia(text) : nil, appName: app, date: now.addingTimeInterval(-minutes * 60)) else { continue }
             clip.appID = ids[app]

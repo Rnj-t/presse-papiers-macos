@@ -24,6 +24,8 @@ public struct Clip: Codable, Identifiable, Equatable, Sendable {
     public var rtf: Data?
     public var html: Data?
     public var imageFile: String?
+    /// Taille du fichier d'image. `nil` dans les anciennes copies, jusqu'à ce qu'elle soit mesurée.
+    public var imageBytes: Int?
     public var paths: [String]
     public var appName: String
     /// Identifiant de l'app d'origine, pour retrouver son icône. `nil` dans les anciennes copies.
@@ -43,7 +45,12 @@ public struct Clip: Codable, Identifiable, Equatable, Sendable {
 
     /// Tout ce qui est enregistré sur le disque : y ajouter chaque nouvelle propriété à conserver.
     enum CodingKeys: String, CodingKey {
-        case id, kind, title, text, rtf, html, imageFile, paths, appName, appID, date, pinned, fingerprint, named, imageText, secretUntil
+        case id, kind, title, text, rtf, html, imageFile, imageBytes, paths, appName, appID, date, pinned, fingerprint, named, imageText, secretUntil
+    }
+
+    /// La place prise, sans les fichiers copiés depuis le Finder : l'historique n'en garde que l'emplacement.
+    public var bytes: Int {
+        text.utf8.count + (rtf?.count ?? 0) + (html?.count ?? 0) + (imageBytes ?? 0) + (imageText?.utf8.count ?? 0)
     }
 
     public var isSecret: Bool { secretUntil != nil }

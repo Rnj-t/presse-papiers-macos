@@ -121,6 +121,9 @@ capture bibliotheque-sombre --ecran bibliotheque --sombre
 capture reglages-general --ecran reglages
 capture reglages-raccourcis --ecran raccourcis
 capture reglages-confidentialite --ecran confidentialite
+capture limites-plein --ecran confidentialite --limites plein
+capture limites-sans --ecran confidentialite --limites sans
+capture limites-sombre --ecran confidentialite --sombre
 capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue

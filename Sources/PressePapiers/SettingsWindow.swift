@@ -319,7 +319,7 @@ private struct PrivacySettings: View {
                 Text(model.prefs.keepsSecrets ? "Masqués, jamais écrits sur le disque, puis supprimés. Les apps ci-dessous restent exclues."
                      : "Les copies marquées confidentielles ne sont jamais enregistrées.")
             }
-            Picker(selection: Binding(get: { model.prefs.maxAgeDays }, set: { model.setLimits(days: $0, count: model.prefs.maxCount) })) {
+            Picker(selection: Binding(get: { model.prefs.maxAgeDays }, set: { model.setLimits(days: $0, count: model.prefs.maxCount, bytes: model.prefs.maxBytes) })) {
                 Text("7 jours").tag(Int?.some(7))
                 Text("30 jours").tag(Int?.some(30))
                 Text("6 mois").tag(Int?.some(182))
@@ -328,13 +328,8 @@ private struct PrivacySettings: View {
                 Text("Garder l’historique pendant")
                 Text(Self.kept)
             }
-            Picker("Nombre maximum de copies", selection: Binding(get: { model.prefs.maxCount }, set: { model.setLimits(days: model.prefs.maxAgeDays, count: $0) })) {
-                Text("100 éléments").tag(Int?.some(100))
-                Text("500 éléments").tag(Int?.some(500))
-                Text("1 000 éléments").tag(Int?.some(1000))
-                Text("Sans limite").tag(Int?.none)
-            }
         }
+        HistoryLimits(model: model)
         Section("Apps jamais enregistrées") {
             ForEach($model.prefs.excludedApps) { $app in
                 Toggle(isOn: $app.isOn) {
@@ -389,6 +384,89 @@ private struct PrivacySettings: View {
             model.prefs.excludedApps[index].isOn = true
         } else {
             model.prefs.excludedApps.append(ExcludedApp(name: url.deletingPathExtension().lastPathComponent, bundleIDs: [id]))
+        }
+    }
+}
+
+/// Les deux limites de l'historique, avec la place déjà prise.
+private struct HistoryLimits: View {
+    @ObservedObject var model: AppModel
+
+    private static let french = Locale(identifier: "fr_FR")
+    private static func number(_ value: Int) -> String { value.formatted(.number.locale(french)) }
+    private static func size(_ bytes: Int) -> String {
+        Int64(bytes).formatted(.byteCount(style: .file, spellsOutZero: false).locale(french))
+    }
+
+    var body: some View {
+        let usage = model.history.usage, prefs = model.prefs
+        Section {
+            LimitRow(title: "Nombre maximum de copies", quota: Quota(used: usage.count, limit: prefs.maxCount), isSize: false,
+                     amount: "\(Self.number(usage.count)) \(usage.count > 1 ? "copies" : "copie")", limit: prefs.maxCount.map(Self.number),
+                     selection: Binding(get: { prefs.maxCount }, set: { model.setLimits(days: prefs.maxAgeDays, count: $0, bytes: prefs.maxBytes) })) {
+                Text("100 éléments").tag(Int?.some(100))
+                Text("500 éléments").tag(Int?.some(500))
+                Text("1 000 éléments").tag(Int?.some(1000))
+                Text("Sans limite").tag(Int?.none)
+            }
+            LimitRow(title: "Taille maximum", quota: Quota(used: usage.bytes, limit: prefs.maxBytes), isSize: true,
+                     amount: Self.size(usage.bytes), limit: prefs.maxBytes.map(Self.size),
+                     selection: Binding(get: { prefs.maxBytes }, set: { model.setLimits(days: prefs.maxAgeDays, count: prefs.maxCount, bytes: $0) })) {
+                Text("250 Mo").tag(Int?.some(250_000_000))
+                Text("500 Mo").tag(Int?.some(500_000_000))
+                Text("1 Go").tag(Int?.some(1_000_000_000))
+                Text("Sans limite").tag(Int?.none)
+            }
+        } header: {
+            Text("Place occupée par l’historique")
+        } footer: {
+            Text("Au-delà d’une limite, les copies les plus anciennes sont supprimées. " + kept(usage))
+                .font(.subheadline).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func kept(_ usage: History.Usage) -> String {
+        switch usage.keptCount {
+        case 0: "Les copies épinglées ou rangées dans une collection sont conservées et ne comptent pas."
+        case 1: "Ta copie épinglée ou rangée dans une collection (\(Self.size(usage.keptBytes))) est conservée et ne compte pas."
+        default: "Tes \(Self.number(usage.keptCount)) copies épinglées ou rangées dans une collection (\(Self.size(usage.keptBytes))) sont conservées et ne comptent pas."
+        }
+    }
+}
+
+/// Une limite, sa barre et la quantité dessous. Sans limite, il n'y a rien à mesurer : la barre disparaît.
+private struct LimitRow<Choices: View>: View {
+    let title: String
+    let quota: Quota
+    let isSize: Bool
+    let amount: String
+    let limit: String?
+    let selection: Binding<Int?>
+    @ViewBuilder let choices: Choices
+
+    private var text: String {
+        guard let limit else { return "\(amount), sans limite" }
+        let used = "\(amount) sur \(limit)"
+        return quota.note(isSize: isSize).map { "\(used). \($0)" } ?? used
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                Spacer()
+                Picker(title, selection: selection) { choices }.labelsHidden().fixedSize()
+            }
+            if limit != nil {
+                ProgressView(value: quota.fraction).progressViewStyle(.linear).accessibilityLabel(title)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(text)
+                Spacer(minLength: 0)
+                if limit != nil { Text("\(quota.percent) %").accessibilityHidden(true) }
+            }
+            .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
         }
     }
 }
