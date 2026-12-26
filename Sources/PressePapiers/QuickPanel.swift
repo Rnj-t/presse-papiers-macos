@@ -291,7 +291,7 @@ struct QuickView: View {
     @ViewBuilder
     private func round(_ symbol: String, _ label: String, on: Bool, action: @escaping () -> Void) -> some View {
         let button = Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .medium)).frame(width: 36, height: 36)
+            Image(systemName: symbol).font(.system(size: 16, weight: .medium)).frame(width: 40, height: 40)
         }
         Group {
             if on { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
@@ -306,6 +306,7 @@ struct QuickView: View {
     private var filters: some View {
         HStack {
             Segments(label: "Filtrer par type", options: QuickState.Filter.allCases.map { ($0, $0.label) }, selection: $state.filter)
+                .fixedSize()
             Spacer()
             Picker("Période", selection: $state.period) {
                 ForEach(Period.allCases, id: \.self) { Text($0.label).tag($0) }
@@ -434,14 +435,14 @@ struct QuickView: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
         HStack(spacing: 12) {
-            Text("\(model.verb) en").foregroundStyle(Color.ink2)
+            Text("\(model.verb) en").foregroundStyle(Color.ink2).fixedSize()
             Segments(label: "Format de collage", options: state.formats.enumerated().map { ($0, $1.label) }, selection: $state.format)
         }
         HStack(spacing: 12) {
             Button { state.pasteSelected() } label: {
                 HStack(spacing: 8) {
                     if model.canPaste, let icon = model.targetIcon {
-                        AppIcon(image: icon, side: 20)
+                        AppIcon(image: icon, side: 20).frame(height: 16)
                     } else {
                         Image(systemName: "clipboard").accessibilityHidden(true)
                     }
@@ -519,7 +520,7 @@ struct QuickView: View {
     // MARK: Bas
 
     private var footer: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 18) {
             Group {
                 action("Copier sans coller", .copy) { model.copy($0, as: state.output) }
                 action("Épingler", .pin) { model.togglePin($0) }
@@ -533,7 +534,7 @@ struct QuickView: View {
                 Button("Annuler ⌘Z") { model.undo() }.buttonStyle(.pill(size: .regular))
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 20)
         .frame(height: 46)
         .movesWindow()
     }

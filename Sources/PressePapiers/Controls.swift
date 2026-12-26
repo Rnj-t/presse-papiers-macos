@@ -61,7 +61,6 @@ struct Segments<Value: Hashable>: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .controlSize(.large)
-        .fixedSize()
     }
 }
 

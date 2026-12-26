@@ -218,7 +218,7 @@ struct SearchField: NSViewRepresentable {
             // Le bouton qui vide le champ passe par l'action, pas par le délégué.
             search.target = context.coordinator
             search.action = #selector(Coordinator.searched)
-            search.controlSize = .large
+            search.controlSize = .extraLarge
             field = search
         } else {
             field = FocusedTextField()
