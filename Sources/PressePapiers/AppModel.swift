@@ -57,12 +57,20 @@ final class AppModel: ObservableObject {
         self.store = store
         monitor = ClipboardMonitor()
         paster = Paster(monitor: monitor, store: store)
-        let prefs = PreferencesStore.load()
+        let setAside = store.setAside.count
+        var loaded = try store.load()
+        historyWasSetAside = store.setAside.count > setAside
+        loaded.measureImages(store.imageSize)
+        var prefs = PreferencesStore.load()
+        if !prefs.choseMaxBytes {
+            // Les limites déjà choisies s'appliquent d'abord.
+            var trial = loaded
+            trial.prune(maxAgeDays: prefs.maxAgeDays, maxCount: prefs.maxCount, maxBytes: nil, now: Date())
+            // Au premier lancement, l'absence de réglages enregistrés fait montrer la bienvenue.
+            if prefs.settleMaxBytes(used: trial.usage.bytes), !PreferencesStore.isFirstLaunch { PreferencesStore.save(prefs) }
+        }
         self.prefs = prefs
         locked = prefs.requiresUnlock || Demo.isLocked
-        let setAside = store.setAside.count
-        let loaded = try store.load()
-        historyWasSetAside = store.setAside.count > setAside
         history = loaded
         cleanImages()
         prune()
@@ -116,6 +124,7 @@ final class AppModel: ObservableObject {
             if let png = capture.png, !history.clips.contains(where: { $0.fingerprint == capture.clip.fingerprint }) {
                 do {
                     capture.clip.imageFile = try store.saveImage(png)
+                    capture.clip.imageBytes = png.count
                 } catch {
                     fail("Image non enregistrée", error)
                     return
@@ -184,9 +193,9 @@ final class AppModel: ObservableObject {
     }
 
     /// Une limite plus basse supprime des éléments pour de bon : demander avant.
-    func setLimits(days: Int?, count: Int?) {
+    func setLimits(days: Int?, count: Int?, bytes: Int?) {
         var trial = history
-        trial.prune(maxAgeDays: days, maxCount: count, now: Date())
+        trial.prune(maxAgeDays: days, maxCount: count, maxBytes: bytes, now: Date())
         let lost = history.clips.count - trial.clips.count
         if lost > 0 {
             let alert = NSAlert()
@@ -199,8 +208,11 @@ final class AppModel: ObservableObject {
                 return
             }
         }
-        prefs.maxAgeDays = days
-        prefs.maxCount = count
+        var new = prefs
+        new.maxAgeDays = days
+        new.maxCount = count
+        new.maxBytes = bytes
+        prefs = new
         prune()
     }
 
@@ -249,7 +261,7 @@ final class AppModel: ObservableObject {
     }
 
     private func prune() {
-        if history.prune(maxAgeDays: prefs.maxAgeDays, maxCount: prefs.maxCount, now: Date()) { save() }
+        if history.prune(maxAgeDays: prefs.maxAgeDays, maxCount: prefs.maxCount, maxBytes: prefs.maxBytes, now: Date()) { save() }
     }
 
     // MARK: Actions

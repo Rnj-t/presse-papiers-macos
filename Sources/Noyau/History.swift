@@ -49,7 +49,10 @@ public struct History: Codable, Sendable {
             let old = clips.remove(at: index)
             clip.id = old.id
             clip.pinned = old.pinned
-            clip.imageFile = old.imageFile ?? clip.imageFile
+            if old.imageFile != nil {
+                clip.imageFile = old.imageFile
+                clip.imageBytes = old.imageBytes
+            }
             clip.imageText = old.imageText
             if old.named == true {
                 clip.named = true
@@ -169,18 +172,56 @@ public struct History: Codable, Sendable {
 
     public mutating func forgetRemoved() { removed = [] }
 
-    /// Applique la durée et le nombre maximum. Les éléments épinglés ou rangés ne comptent pas et restent.
+    /// Mesure les images qui ne l'ont pas encore été.
+    public mutating func measureImages(_ size: (String) -> Int?) {
+        for index in clips.indices where clips[index].imageBytes == nil {
+            if let file = clips[index].imageFile { clips[index].imageBytes = size(file) }
+        }
+    }
+
+    /// La place occupée. Les éléments épinglés ou rangés sont comptés à part : aucune limite ne les supprime.
+    public struct Usage: Equatable, Sendable {
+        public var count = 0
+        public var bytes = 0
+        public var keptCount = 0
+        public var keptBytes = 0
+    }
+
+    public var usage: Usage {
+        var usage = Usage()
+        for clip in clips {
+            if isKept(clip) {
+                usage.keptCount += 1
+                usage.keptBytes += clip.bytes
+            } else {
+                usage.count += 1
+                usage.bytes += clip.bytes
+            }
+        }
+        return usage
+    }
+
+    /// Applique la durée, le nombre et la taille maximum. Les éléments épinglés ou rangés ne comptent pas et restent.
+    /// La dernière copie reste, même si elle dépasse à elle seule la taille.
     @discardableResult
-    public mutating func prune(maxAgeDays: Int?, maxCount: Int?, now: Date) -> Bool {
+    public mutating func prune(maxAgeDays: Int?, maxCount: Int?, maxBytes: Int?, now: Date) -> Bool {
         let before = clips.count
         let limit = maxAgeDays.map { now.addingTimeInterval(-Double($0) * 86_400) }
         let safe = Set(clips.filter(isKept).map(\.id))
-        var kept = 0
+        let latest = clips.first?.id
+        var kept = 0, bytes = 0
+        // Dès qu'une copie ne tient plus, toutes celles qui la précèdent partent aussi : la plus ancienne d'abord.
+        var isFull = false
         clips = clips.filter { clip in
             if safe.contains(clip.id) { return true }
             if let limit, clip.date < limit { return false }
             if let maxCount, kept >= maxCount { return false }
+            if let maxBytes, clip.id != latest, isFull || bytes + clip.bytes > maxBytes {
+                isFull = true
+                return false
+            }
             kept += 1
+            bytes += clip.bytes
             return true
         }
         return clips.count != before

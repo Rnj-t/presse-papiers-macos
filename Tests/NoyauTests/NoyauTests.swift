@@ -190,12 +190,85 @@ struct NoyauTests {
         history.togglePin(old.id)
         history.add(text("trop vieux", date: at(1, 9, 0, month: 2)))
         for i in 0..<5 { history.add(text("t\(i)")) }
-        let pruned = history.prune(maxAgeDays: 30, maxCount: 3, now: now)
+        let pruned = history.prune(maxAgeDays: 30, maxCount: 3, maxBytes: nil, now: now)
         #expect(pruned)
         #expect(history.clips.map(\.text) == ["t4", "t3", "t2", "vieux épinglé"])
-        let prunedAgain = history.prune(maxAgeDays: 30, maxCount: 3, now: now)
+        let prunedAgain = history.prune(maxAgeDays: 30, maxCount: 3, maxBytes: nil, now: now)
         #expect(!prunedAgain)
         #expect(!history.canUndo)
+    }
+
+    @Test func pruneBySize() {
+        func image(_ name: String, _ bytes: Int) -> Clip {
+            var clip = Clip(kind: .image, title: name, imageFile: name, appName: "Capture", date: now, fingerprint: "i:" + name)
+            clip.imageBytes = bytes
+            return clip
+        }
+        func titles(_ history: History) -> [String] { history.clips.map(\.title) }
+        var history = History()
+        let pin = history.add(image("épinglée", 900))
+        history.togglePin(pin.id)
+        for (name, bytes) in [("a", 10), ("b", 60), ("c", 30), ("d", 40)] { history.add(image(name, bytes)) }
+        #expect(history.usage == History.Usage(count: 4, bytes: 140, keptCount: 1, keptBytes: 900))
+        var exact = history
+        exact.prune(maxAgeDays: nil, maxCount: nil, maxBytes: 140, now: now)
+        #expect(exact.clips.count == 5, "pile à la limite : rien ne part")
+        // « a » tiendrait encore, mais elle est plus ancienne que « b ».
+        let pruned = history.prune(maxAgeDays: nil, maxCount: nil, maxBytes: 100, now: now)
+        #expect(pruned)
+        #expect(titles(history) == ["d", "c", "épinglée"])
+        // La dernière copie reste, même trop grosse.
+        history.add(image("e", 500))
+        history.prune(maxAgeDays: nil, maxCount: nil, maxBytes: 100, now: now)
+        #expect(titles(history) == ["e", "épinglée"])
+        // Recopier une image déjà mesurée garde sa taille.
+        history.add(Clip(kind: .image, title: "e", appName: "Capture", date: now, fingerprint: "i:e"))
+        #expect(history.usage.bytes == 500)
+    }
+
+    @Test func oldImagesAreMeasured() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = try HistoryFile(folder: folder)
+        var history = History()
+        history.add(Clip(kind: .image, title: "Image", imageFile: try file.saveImage(Data(count: 1234)), appName: "Capture", date: now, fingerprint: "i:1"))
+        history.add(Clip(kind: .image, title: "Perdue", imageFile: "absente.png", appName: "Capture", date: now, fingerprint: "i:2"))
+        history.add(text("été"))
+        history.measureImages(file.imageSize)
+        #expect(history.usage.bytes == 1234 + 5)
+        try file.save(history)
+        #expect(try file.load().usage.bytes == 1234 + 5)
+    }
+
+    @Test func quota() {
+        #expect(Quota(used: 132, limit: 500).percent == 26)
+        #expect(Quota(used: 499, limit: 500).percent == 99)
+        #expect(Quota(used: 29, limit: 100).percent == 29)
+        #expect(Quota(used: 499, limit: 500).note(isSize: false) == nil)
+        #expect(Quota(used: 520, limit: 500).fraction == 1)
+        #expect(Quota(used: 500, limit: 500).note(isSize: false)?.hasPrefix("Plein") == true)
+        #expect(Quota(used: 480, limit: 500).note(isSize: true)?.hasPrefix("Presque plein") == true)
+        #expect(Quota(used: 900, limit: nil).note(isSize: true) == nil)
+        #expect(Quota(used: 900, limit: nil).percent == 0)
+    }
+
+    @Test func sizeLimitNeverDeletesWithoutConsent() throws {
+        // Des réglages d'avant la limite, avec un historique léger, puis trop gros.
+        let old = Data(#"{"maxCount":0}"#.utf8)
+        var light = try JSONDecoder().decode(Preferences.self, from: old), heavy = light
+        #expect(!light.choseMaxBytes)
+        // Tant que rien n'est choisi, le fichier ne prétend pas le contraire.
+        #expect(try !JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(light)).choseMaxBytes)
+        let lightSettled = light.settleMaxBytes(used: 1000), heavySettled = heavy.settleMaxBytes(used: 600_000_000)
+        #expect(lightSettled && heavySettled)
+        #expect(light.maxBytes == 500_000_000 && heavy.maxBytes == nil)
+        // Le choix est gardé, même si l'historique grossit ou maigrit ensuite.
+        for prefs in [light, heavy] {
+            var again = try JSONDecoder().decode(Preferences.self, from: JSONEncoder().encode(prefs))
+            #expect(again == prefs)
+            let settled = again.settleMaxBytes(used: prefs.maxBytes == nil ? 0 : 900_000_000)
+            #expect(!settled && again == prefs)
+        }
     }
 
     @Test func stack() {
@@ -365,7 +438,7 @@ struct NoyauTests {
         let added = history.addCollection("Lyon", with: [a.id, a.id])
         let id = try #require(added)
         #expect(history.clips(in: id).map(\.id) == [a.id])
-        history.prune(maxAgeDays: 7, maxCount: 1, now: now)
+        history.prune(maxAgeDays: 7, maxCount: 1, maxBytes: nil, now: now)
         #expect(history.clips.map(\.id) == [a.id])
         history.clear(lastMinutes: nil, now: now)
         #expect(history.clips.count == 1)

@@ -65,6 +65,10 @@ public struct HistoryFile: Sendable {
 
     public func imageURL(_ name: String) -> URL { images.appendingPathComponent(name) }
 
+    public func imageSize(_ name: String) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: imageURL(name).path)[.size] as? NSNumber)?.intValue
+    }
+
     public func saveImage(_ data: Data) throws -> String {
         let name = UUID().uuidString + ".png"
         try write(data, to: imageURL(name))

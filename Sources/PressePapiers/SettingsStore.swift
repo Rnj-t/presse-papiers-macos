@@ -15,7 +15,8 @@ enum PreferencesStore {
     private(set) static var wereDamaged = false
 
     static func load() -> Preferences {
-        guard !Demo.isOn, let data = UserDefaults.standard.data(forKey: key) else { return Preferences() }
+        if Demo.isOn { return Demo.preferences }
+        guard let data = UserDefaults.standard.data(forKey: key) else { return Preferences() }
         do {
             return try JSONDecoder().decode(Preferences.self, from: data)
         } catch {

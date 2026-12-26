@@ -45,6 +45,11 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var maxAgeDays: Int? = 30
     /// `nil` : sans limite.
     public var maxCount: Int? = 500
+    /// En octets. `nil` : sans limite.
+    public var maxBytes: Int? = Preferences.standardMaxBytes { didSet { choseMaxBytes = true } }
+    /// Faux dans les réglages écrits avant cette limite.
+    public private(set) var choseMaxBytes = false
+    public static let standardMaxBytes = 500_000_000
     public var excludedApps = ExcludedApp.standard
     /// Raccourcis changés. Une valeur `nil` veut dire « aucun raccourci ».
     public private(set) var customShortcuts: [String: Shortcut?] = [:]
@@ -66,7 +71,7 @@ public struct Preferences: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case sound, plainText, readsImages, fillsStack, opensNearCursor, showsMenuBarIcon, usesNumbers, previewsHidden
-        case requiresUnlock, keepsSecrets, updatesAutomatically, maxAgeDays, maxCount, excludedApps, customShortcuts
+        case requiresUnlock, keepsSecrets, updatesAutomatically, maxAgeDays, maxCount, maxBytes, excludedApps, customShortcuts
         case quickPanelOffset
     }
 
@@ -89,6 +94,10 @@ public struct Preferences: Codable, Equatable, Sendable {
         let days = try read(.maxAgeDays, 30), count = try read(.maxCount, 500)
         maxAgeDays = days == 0 ? nil : days
         maxCount = count == 0 ? nil : count
+        if let bytes = try box.decodeIfPresent(Int.self, forKey: .maxBytes) {
+            maxBytes = bytes == 0 ? nil : bytes
+            choseMaxBytes = true
+        }
         excludedApps = try read(.excludedApps, excludedApps)
         customShortcuts = try read(.customShortcuts, customShortcuts)
     }
@@ -109,8 +118,17 @@ public struct Preferences: Codable, Equatable, Sendable {
         try box.encode(updatesAutomatically, forKey: .updatesAutomatically)
         try box.encode(maxAgeDays ?? 0, forKey: .maxAgeDays)
         try box.encode(maxCount ?? 0, forKey: .maxCount)
+        if choseMaxBytes { try box.encode(maxBytes ?? 0, forKey: .maxBytes) }
         try box.encode(excludedApps, forKey: .excludedApps)
         try box.encode(customShortcuts, forKey: .customShortcuts)
+    }
+
+    /// Fixe la limite de taille la première fois : un historique déjà plus gros reste sans limite, pour ne rien supprimer sans accord.
+    /// Vrai si le réglage est à enregistrer.
+    public mutating func settleMaxBytes(used: Int) -> Bool {
+        guard !choseMaxBytes else { return false }
+        maxBytes = used > Self.standardMaxBytes ? nil : Self.standardMaxBytes
+        return true
     }
 
     public func excludes(_ bundleID: String) -> Bool {
