@@ -189,12 +189,14 @@ private struct MenuRow: View {
             }
             .foregroundStyle(hovered ? Color.white : Color.primary)
             .padding(.horizontal, 12)
+            .padding(.bottom, progress == nil ? 0 : 14)
             .frame(height: height)
             .background(hovered ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(alignment: .bottom) {
                 if let progress {
                     ProgressView(value: progress).progressViewStyle(.linear).tint(hovered ? Color.white : Color.accentColor)
-                        .padding(.init(top: 0, leading: 34, bottom: 4, trailing: 12))
+                        .frame(height: 6)
+                        .padding(.init(top: 0, leading: 34, bottom: 8, trailing: 12))
                 }
             }
             .contentShape(Rectangle())
