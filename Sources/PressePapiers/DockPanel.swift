@@ -167,7 +167,7 @@ struct DockView: View {
         if let first = recent.first {
             line
             DockLatest(clip: first, isLatest: first.id == model.history.clips.first(where: { !$0.pinned })?.id, model: model, now: state.now,
-                       query: search, feedback: feedback(first), copy: { copy(first) }, zoom: { state.zoomed = first })
+                       query: search, feedback: feedback(first)) { copy(first) }
         }
         SearchField(text: $state.query, fontSize: 13, placeholder: "Rechercher", framed: true)
     }
@@ -454,7 +454,7 @@ private struct DockPin: View {
     }
 }
 
-/// La dernière copie en grand, avec ses boutons.
+/// La dernière copie : une ligne comme les autres, avec deux lignes de texte et ses boutons au bout.
 private struct DockLatest: View {
     let clip: Clip
     /// Faux quand une recherche écarte la dernière copie.
@@ -464,24 +464,33 @@ private struct DockLatest: View {
     let query: SearchQuery
     let feedback: CopyFeedback?
     let copy: () -> Void
-    let zoom: () -> Void
     @State private var hovered = false
 
     var body: some View {
+        let hidden = model.previewsHidden
+        let words = hidden ? [] : query.words
+        let stacked = model.stack.ids.contains(clip.id)
         VStack(alignment: .leading, spacing: 4) {
-            if let image = dockImage(clip, model) {
-                VStack(alignment: .leading, spacing: 6) {
-                    title
-                    DockPicture(image: image, title: clip.title, zoom: zoom).frame(width: 240, height: 150)
-                }
-                .padding(8)
-            } else {
+            SectionTitle(isLatest ? "Dernière copie" : "Résultat le plus récent").padding(.horizontal, 8)
+            HStack(spacing: 8) {
                 Button(action: copy) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        title
-                        content
+                    HStack(spacing: 14) {
+                        DockTile(clip: clip, model: model, feedback: feedback)
+                        VStack(alignment: .leading, spacing: 4) {
+                            highlighted(hidden ? "••••••••••••" : text, words: words)
+                                .fontWeight(.medium).lineLimit(2).multilineTextAlignment(.leading)
+                            HStack(spacing: 6) {
+                                SourceIcon(clip: clip)
+                                if let feedback, !feedback.found {
+                                    Text(feedback.text).font(.system(size: 11)).lineLimit(1)
+                                } else {
+                                    ClipOrigin(clip: clip, now: now, query: hidden ? SearchQuery("") : query)
+                                }
+                            }
+                            .foregroundStyle(Color.ink2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
                     .background(Color.primary.opacity(hovered ? 0.075 : 0), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .contentShape(Rectangle())
@@ -489,20 +498,8 @@ private struct DockLatest: View {
                 .buttonStyle(.plain)
                 .help("Copier")
                 .onHover { hovered = $0 }
-            }
-            HStack(spacing: 10) {
-                SourceIcon(clip: clip, side: 25)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(clip.appName).fontWeight(.medium)
-                    highlighted(detail, words: model.previewsHidden ? [] : query.words).font(.system(size: 11)).foregroundStyle(Color.ink2)
-                }
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                let stacked = model.stack.ids.contains(clip.id)
-                Button { model.toggleInStack(clip) } label: {
-                    Label(stacked ? "Retirer" : "Empiler", systemImage: "square.stack.3d.up")
-                }
-                .buttonStyle(.pill)
+                RoundButton(symbol: "square.stack.3d.up", label: stacked ? "Retirer de la pile" : "Empiler",
+                            tint: stacked ? .accentColor : .ink2) { model.toggleInStack(clip) }
                 Button(action: copy) {
                     // Les deux mots gardent leur place : le bouton ne change pas de largeur.
                     ZStack {
@@ -513,33 +510,15 @@ private struct DockLatest: View {
                 }
                 .buttonStyle(.pill(.prominent))
             }
-            .padding(.horizontal, 8)
+            .padding(.trailing, 8)
         }
     }
 
     private var copied: Bool { feedback?.found == true }
 
-    private var title: some View {
-        Text(isLatest ? "Dernière copie" : "Résultat le plus récent").font(.system(size: 11, weight: .bold))
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        let hidden = model.previewsHidden
-        // Le texte d'un mot de passe ne s'affiche jamais.
-        let showsTitle = clip.isSecret || clip.kind == .file || clip.kind == .color || clip.kind == .image
-        let text = showsTitle ? clip.title : String(clip.text.prefix(600)).trimmingCharacters(in: .whitespacesAndNewlines)
-        HStack(spacing: 12) {
-            if clip.kind == .file || clip.kind == .color || clip.kind == .image { ClipTile(clip: clip, store: model.store, hidden: hidden) }
-            highlighted(hidden ? "••••••••••••" : text, words: hidden ? [] : query.words)
-                .font(.system(size: 15)).lineSpacing(3).lineLimit(3).multilineTextAlignment(.leading)
-        }
-    }
-
-    private var detail: String {
-        if let feedback, !feedback.found { return feedback.text }
-        if clip.isSecret { return "Effacé après 30 secondes" }
-        if !model.previewsHidden, let line = query.imageLine(in: clip) { return "Dans l’image : \(line)" }
-        return When.label(for: clip.date, now: now)
+    /// Le début du texte copié. Celui d'un mot de passe ne s'affiche jamais.
+    private var text: String {
+        guard !clip.isSecret, [.text, .link, .code].contains(clip.kind) else { return clip.title }
+        return String(clip.text.prefix(400)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
