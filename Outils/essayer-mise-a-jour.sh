@@ -109,6 +109,12 @@ grep -q 'mise à jour non installée : 0.0 (1005)' "$journal"
 rm "$notes/refusee"
 echo "Résultat de la mise à jour annoncé"
 
+# Le téléchargement de l'app, sur le fichier publié. Cette adresse échappe à la limite de demandes de l'API de GitHub.
+swiftc -parse-as-library Sources/PressePapiers/Download.swift Outils/essayer-telechargement.swift -o "$essai/telechargement"
+adresse=https://github.com/Rnj-t/presse-papiers-macos/releases/latest/download/Presse-papiers.zip
+"$essai/telechargement" "$adresse" || { sleep 10; "$essai/telechargement" "$adresse"; }
+echo "Progression du téléchargement suivie"
+
 # Une très ancienne version télécharge la dernière publiée : la progression doit être suivie. L'autre signature doit être refusée.
 preparer 1
 kill -TERM "$(processus)"; sleep 3
@@ -125,7 +131,7 @@ if grep -q 'octets suivis' <<< "$suite"; then
   echo "Téléchargement suivi, autre signature refusée"
 else
   # GitHub limite les demandes venant d'une même adresse : ce n'est pas un défaut de l'app.
-  echo "::warning::GitHub n'a pas répondu : la progression n'a pas été essayée."
+  echo "::warning::GitHub n'a pas répondu : le refus d'une autre signature n'a pas été essayé."
 fi
 [ "$(numero)" = 1 ]
 kill -TERM "$(processus)"

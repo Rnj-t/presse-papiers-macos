@@ -25,18 +25,6 @@ final class Updater: ObservableObject {
 
     private struct Failure: Error { let message: String }
 
-    /// Suit les octets reçus. L'appel vient d'un fil quelconque.
-    private final class Progress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-        private let report: @Sendable (Int64) -> Void
-        private var observation: NSKeyValueObservation?
-
-        init(report: @escaping @Sendable (Int64) -> Void) { self.report = report }
-
-        func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
-            observation = task.observe(\.countOfBytesReceived) { [report] task, _ in report(task.countOfBytesReceived) }
-        }
-    }
-
     private struct Staged {
         let app: URL
         let folder: URL
@@ -179,8 +167,9 @@ final class Updater: ObservableObject {
 
         news = release.news
         state = .downloading(release.label, received: 0, total: release.size)
-        let progress = Progress { [weak self] bytes in Task { @MainActor in self?.received(bytes) } }
-        let (zip, fileResponse) = try await session.download(from: release.download, delegate: progress)
+        let (zip, fileResponse) = try await Download.file(from: release.download, session: session) { [weak self] bytes in
+            Task { @MainActor in self?.received(bytes) }
+        }
         defer { try? files.removeItem(at: zip) }
         guard (fileResponse as? HTTPURLResponse)?.statusCode == 200 else { throw Failure(message: "Le téléchargement a échoué.") }
         if case .downloading(_, let received, _) = state { Log.write("mise à jour : \(received) octets suivis pendant le téléchargement") }
