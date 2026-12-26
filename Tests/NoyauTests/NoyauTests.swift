@@ -487,9 +487,9 @@ struct NoyauTests {
     // MARK: Mises à jour
 
     func answer(tag: String = "v0.2-57", name: String = "Presse-papiers.zip", digest: String? = "sha256:" + String(repeating: "AB", count: 32),
-                url: String = "https://github.com/a/b/Presse-papiers.zip") -> Data {
+                url: String = "https://github.com/a/b/Presse-papiers.zip", more: String = "") -> Data {
         let digest = digest.map { "\"\($0)\"" } ?? "null"
-        return Data("{\"tag_name\":\"\(tag)\",\"assets\":[{\"name\":\"\(name)\",\"browser_download_url\":\"\(url)\",\"digest\":\(digest)}]}".utf8)
+        return Data("{\"tag_name\":\"\(tag)\",\"assets\":[{\"name\":\"\(name)\",\"browser_download_url\":\"\(url)\",\"digest\":\(digest)}]\(more)}".utf8)
     }
 
     @Test func release() throws {
@@ -502,6 +502,47 @@ struct NoyauTests {
         #expect(!release.isUseful(current: 58, refused: nil))
         #expect(!release.isUseful(current: 56, refused: 57))
         #expect(release.isUseful(current: 55, refused: 56))
+        #expect(release.size == 0 && release.news.isEmpty)
+        let body = "- Première nouveauté.\\n- Deuxième.\\n\\nPour installer : télécharge le fichier.\\n- Autre liste"
+        let noted = try #require(Release(answer: answer(more: ",\"body\":\"\(body)\"")))
+        #expect(noted.news == ["Première nouveauté.", "Deuxième."])
+        #expect(noted.label == "0.2 (57)")
+    }
+
+    @Test func updateSteps() {
+        func all(_ state: UpdateState) -> [UpdateStep.Status] { UpdateStep.allCases.map(state.status) }
+        #expect(all(.searching) == [.running, .waiting, .waiting, .waiting])
+        let loading = UpdateState.downloading("0.3 (74)", received: 300, total: 1200)
+        #expect(all(loading) == [.done, .running, .waiting, .waiting])
+        #expect(loading.fraction == 0.25)
+        #expect(UpdateState.downloading("0.3 (74)", received: 300, total: 0).fraction == 0)
+        #expect(all(.ready("0.3 (74)")) == [.done, .done, .done, .waiting])
+        #expect(all(.restarting("0.3 (74)")) == [.done, .done, .done, .running])
+        #expect(all(.installed("0.3 (74)")) == [.done, .done, .done, .done])
+        #expect(all(.failed(.download, "")) == [.done, .failed, .waiting, .waiting])
+        #expect(all(.rolledBack("0.3 (74)")) == [.done, .done, .done, .failed])
+        #expect(!UpdateState.upToDate.showsSteps)
+        #expect(loading.isBusy && !UpdateState.ready("0.3 (74)").isBusy)
+    }
+
+    @Test func updateMessages() {
+        func ready(_ hold: UpdateWait?, stack: Int = 0, automatic: Bool = true) -> String {
+            UpdateState.ready("0.3 (74)").message(hold: hold, stackCount: stack, automatic: automatic, current: "0.3 (73)")
+        }
+        #expect(ready(.stack, stack: 2) == "Elle s’installera quand la pile sera vide. Redémarrer maintenant effacerait les 2 éléments en attente.")
+        #expect(ready(.ignoreNext, automatic: false) == "Installe-la après la prochaine copie. Redémarrer maintenant ferait enregistrer la prochaine copie.")
+        #expect(ready(.windows) == ready(nil))
+        for wait in [UpdateWait.stack, .pause, .ignoreNext, .editing, .library, .settings, .windows] {
+            #expect(wait.allowsInstall == (wait.loss(stackCount: 1) == nil))
+        }
+    }
+
+    @Test func updateOutcome() {
+        let note = UpdateNote(version: "0.3", build: 74, news: [], asked: true)
+        #expect(note.outcome(current: 74, refused: nil) == .installed("0.3 (74)"))
+        #expect(note.outcome(current: 73, refused: 74) == .rolledBack("0.3 (74)"))
+        #expect(note.outcome(current: 73, refused: 60) == nil)
+        #expect(note.outcome(current: 75, refused: nil) == nil)
     }
 
     @Test func updateWaits() {

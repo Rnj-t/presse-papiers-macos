@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var library: LibraryWindow!
     private var updater: Updater!
     private var settings: ContentWindow?
+    private var updateWindow: UpdateWindow?
     private var welcome: ContentWindow?
     private var hotKeys: [HotKey] = []
     private var launched = false
@@ -152,7 +153,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return updateWait == nil && !model.authenticating && !NSApp.isActive && model.showsHistory?() != true && NSApp.modalWindow == nil
         }
         updater.findWait = { [weak self] in self?.updateWait }
-        updater.showFailure = { [weak self] in self?.model.openSettings?() }
+        updater.openWindow = { [weak self] in
+            self?.showUpdate()
+            self?.model.closePanels?()
+        }
+        updater.closeWindow = { [weak self] in self?.updateWindow?.window.close() }
         updater.follow(model)
         model.onPreferences = { [weak self] old in
             guard let self else { return }
@@ -209,7 +214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showLibrary() { model.openLibrary?() }
     @objc private func checkForUpdates() {
-        showSettings()
+        showUpdate()
         updater.check()
     }
     @objc private func openSettings() { model.openSettings?() }
@@ -221,6 +226,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                      name: "reglages", content: SettingsView(model: model, updater: updater, tab: tab))
         }
         settings?.show()
+    }
+
+    private func showUpdate() {
+        if updateWindow == nil {
+            updateWindow = UpdateWindow(model: model, updater: updater)
+            updateWindow?.onClose = { [weak self] in self?.updater.windowClosed() }
+        }
+        updateWindow?.show()
+        if updater.state == .idle { updater.check() }
     }
 
     private func showWelcome() {
@@ -245,10 +259,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "confidentialite": showSettings(.privacy)
         case "autorisations": showSettings(.permissions)
         case "bienvenue": showWelcome()
+        case "maj": showUpdate()
+        case "maj-pile":
+            for clip in model.history.clips.prefix(2) { model.push(clip) }
+            showUpdate()
         case "rien": break
         // L'icône n'a sa place dans la barre qu'un instant après le lancement.
         case "barre":
-            if Demo.hasUpdate { library.show() }
+            if case .ready = Demo.update { library.show() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.menuBar.toggle() }
         default: if let frame = NSScreen.main?.visibleFrame { quick.toggle(under: CGPoint(x: frame.midX + 130, y: frame.maxY - 60)) }
         }

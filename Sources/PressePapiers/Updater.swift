@@ -5,24 +5,38 @@ import Noyau
 /// Cherche les nouvelles versions publiées sur GitHub, les vérifie, puis remplace l'app quand elle ne sert pas.
 @MainActor
 final class Updater: ObservableObject {
-    enum State: Equatable {
-        case idle, checking, upToDate
-        case ready(String)
-        case failed(String)
-    }
-
-    @Published private(set) var state = State.idle { didSet { refresh() } }
+    @Published private(set) var state = UpdateState.idle { didSet { refresh() } }
+    /// Ce qui retient la mise à jour prête, qu'elle doive s'installer seule ou non.
+    @Published private(set) var hold: UpdateWait?
     /// Ce qui retient la mise à jour prête. `nil` si rien n'est prêt, ou si elle va s'installer seule.
     @Published private(set) var wait: UpdateWait?
+    /// Les nouveautés de la version en cours d'installation, ou qui vient de l'être.
+    @Published private(set) var news: [String] = []
+    /// La version qui vient de s'installer, jusqu'à ce que l'utilisateur en ait pris connaissance.
+    @Published private(set) var installed: String?
+    private var installedNews: [String] = []
     var findWait: (() -> UpdateWait?)?
-    /// Montre l'erreur d'une installation demandée depuis un panneau.
-    var showFailure: (() -> Void)?
+    var openWindow: (() -> Void)?
+    var closeWindow: (() -> Void)?
     private var changes: AnyCancellable?
     /// Faux tant qu'un redémarrage gênerait : fenêtre ouverte, pile remplie, pause en cours.
     var canRestart: (() -> Bool)?
     var isAutomatic: (() -> Bool)?
 
     private struct Failure: Error { let message: String }
+
+    /// Suit les octets reçus. L'appel vient d'un fil quelconque.
+    private final class Progress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+        private let report: @Sendable (Int64) -> Void
+        private var observation: NSKeyValueObservation?
+
+        init(report: @escaping @Sendable (Int64) -> Void) { self.report = report }
+
+        func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+            observation = task.observe(\.countOfBytesReceived) { [report] task, _ in report(task.countOfBytesReceived) }
+        }
+    }
+
     private struct Staged {
         let app: URL
         let folder: URL
@@ -36,9 +50,18 @@ final class Updater: ObservableObject {
     private let folder: URL
     /// Le script de remplacement y écrit le numéro d'une version qui n'a pas démarré.
     private var refusedFile: URL { folder.appendingPathComponent("refusee") }
+    private var refused: Int? {
+        (try? String(contentsOf: refusedFile, encoding: .utf8)).flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    }
+    /// Laissé par l'app avant de se remplacer.
+    private var noteFile: URL { folder.appendingPathComponent("installation.json") }
+    /// « Plus tard » : ne pas installer tout de suite après.
+    private var postponedUntil = Date.distantPast
 
     static var version: String { info("CFBundleShortVersionString") ?? "?" }
     static var build: Int { info("CFBundleVersion").flatMap(Int.init) ?? 0 }
+    /// « 0.3 (66) ».
+    static var label: String { "\(version) (\(build))" }
     private static func info(_ key: String) -> String? { Bundle.main.object(forInfoDictionaryKey: key) as? String }
 
     init(folder: URL) { self.folder = folder }
@@ -57,22 +80,31 @@ final class Updater: ObservableObject {
 
     private func refresh() {
         var new: UpdateWait?
-        if case .ready = state, isAutomatic?() == true { new = findWait?() }
-        if new != wait { wait = new }
+        if case .ready = state { new = findWait?() }
+        if new != hold { hold = new }
+        let shown = isAutomatic?() == true ? new : nil
+        if shown != wait { wait = shown }
     }
 
     /// « 0.3 (66) », quand une mise à jour est prête.
     var readyVersion: String? { if case .ready(let version) = state { version } else { nil } }
 
     func start() {
-        if Demo.hasUpdate { state = .ready("\(Self.version) (\(Self.build + 1))") }
+        if let shown = Demo.update {
+            news = Demo.news
+            state = shown
+            if case .installed(let version) = shown { installed = version }
+        }
         guard !Demo.isOn else { return }
+        readNote()
         // Un minuteur de six heures s'arrêterait pendant la veille : comparer l'heure réelle, chaque minute.
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 16) {
             self.removePrevious()
+            // L'app tient depuis assez longtemps : le script ne la remplacera plus par la précédente.
+            self.settleNote()
             self.tick()
         }
     }
@@ -90,29 +122,29 @@ final class Updater: ObservableObject {
     private func tick() {
         guard isAutomatic?() == true else { return }
         if staged != nil {
-            if canRestart?() == true { install() }
+            if Date() >= postponedUntil, canRestart?() == true { install(asked: false) }
         } else if Date() >= nextCheck {
             check()
         }
     }
 
     func check() {
-        guard !Demo.isOn, state != .checking, staged == nil else { return }
-        state = .checking
+        guard !Demo.isOn, !state.isBusy, staged == nil else { return }
+        state = .searching
         nextCheck = Date().addingTimeInterval(6 * 3600)
         Task {
             do {
                 if let found = try await self.fetch() {
                     self.staged = found
-                    self.state = .ready(found.release.version + " (\(found.release.build))")
-                    Log.write("mise à jour prête : \(found.release.version) (\(found.release.build))")
+                    self.state = .ready(found.release.label)
+                    Log.write("mise à jour prête : \(found.release.label)")
                 } else {
                     self.state = .upToDate
                     Log.write("mise à jour : aucune nouvelle version")
                 }
             } catch {
                 let message = (error as? Failure)?.message ?? "Pas de réponse de GitHub. Vérifie ta connexion."
-                self.state = .failed(message)
+                self.state = .failed(self.state.step ?? .search, message)
                 // Au réveil, le réseau n'est pas toujours prêt : ne pas attendre six heures.
                 if !(error is Failure) { self.nextCheck = Date().addingTimeInterval(15 * 60) }
                 Log.write("mise à jour : \(message) \(error is Failure ? "" : error.localizedDescription)")
@@ -133,8 +165,6 @@ final class Updater: ObservableObject {
         if status == 404 { return nil } // Aucune version publiée.
         guard status == 200 else { throw Failure(message: "GitHub a répondu par une erreur (\(status)).") }
         guard let release = Release(answer: answer) else { throw Failure(message: "La version publiée est illisible.") }
-        let refused = (try? String(contentsOf: refusedFile, encoding: .utf8))
-            .flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
         guard release.isUseful(current: Self.build, refused: refused) else { return nil }
 
         guard !isOldCopy else {
@@ -147,9 +177,14 @@ final class Updater: ObservableObject {
             throw Failure(message: "Version \(release.version) disponible. Place l’app dans Applications pour qu’elle se mette à jour.")
         }
 
-        let (zip, fileResponse) = try await session.download(from: release.download)
+        news = release.news
+        state = .downloading(release.label, received: 0, total: release.size)
+        let progress = Progress { [weak self] bytes in Task { @MainActor in self?.received(bytes) } }
+        let (zip, fileResponse) = try await session.download(from: release.download, delegate: progress)
         defer { try? files.removeItem(at: zip) }
         guard (fileResponse as? HTTPURLResponse)?.statusCode == 200 else { throw Failure(message: "Le téléchargement a échoué.") }
+        if case .downloading(_, let received, _) = state { Log.write("mise à jour : \(received) octets suivis pendant le téléchargement") }
+        state = .verifying(release.label)
         let work = folder.appendingPathComponent("nouvelle", isDirectory: true)
         try? files.removeItem(at: work)
         try files.createDirectory(at: work, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -165,6 +200,12 @@ final class Updater: ObservableObject {
             try Self.verify(app, build: release.build)
             return Staged(app: app, folder: work, release: release)
         }.value
+    }
+
+    /// Les annonces arrivent parfois dans le désordre, et bien plus souvent que l'écran n'en a besoin.
+    private func received(_ bytes: Int64) {
+        guard case .downloading(let version, let shown, let total) = state, bytes >= total || bytes - shown > total / 100, bytes > shown else { return }
+        state = .downloading(version, received: bytes, total: total)
     }
 
     /// La nouvelle app doit porter la même signature que celle-ci. Une compilation locale, sans certificat, ne se met donc pas à jour.
@@ -191,26 +232,100 @@ final class Updater: ObservableObject {
 
     // MARK: Remplacement
 
-    /// À la demande, depuis un panneau : une erreur ne doit pas passer inaperçue.
+    /// À la demande : la fenêtre montre le redémarrage, ou l'erreur.
     func installNow() {
-        install()
-        if case .failed = state { showFailure?() }
+        openWindow?()
+        install(asked: true)
     }
 
     /// Un script prend le relais : il attend la fermeture, remplace l'app, la relance, et remet l'ancienne en cas d'échec.
-    func install() {
+    private func install(asked: Bool) {
         guard let staged, !isInstalling else { return }
         do {
             try Self.verify(staged.app, build: staged.release.build)
+            writeNote(UpdateNote(version: staged.release.version, build: staged.release.build, news: staged.release.news, asked: asked))
             try Script.run("remplacer", [staged.app.path, folder.path, String(staged.release.build)])
             isInstalling = true
-            Log.write("mise à jour vers \(staged.release.version) (\(staged.release.build))")
-            NSApp.terminate(nil)
+            state = .restarting(staged.release.label)
+            Log.write("mise à jour vers \(staged.release.label)")
+            // Le temps de lire que l'app va se rouvrir.
+            DispatchQueue.main.asyncAfter(deadline: .now() + (asked ? 1.2 : 0)) { NSApp.terminate(nil) }
         } catch {
             self.staged = nil
+            removeNote()
             let message = (error as? Failure)?.message ?? error.localizedDescription
-            state = .failed(message)
+            state = .failed(.restart, message)
             Log.write("mise à jour : \(message)")
+        }
+    }
+
+    /// « Plus tard » : la mise à jour prête attend au moins une heure.
+    func postpone() {
+        postponedUntil = Date().addingTimeInterval(3600)
+        closeWindow?()
+    }
+
+    // MARK: Après le redémarrage
+
+    private func writeNote(_ note: UpdateNote) {
+        // Sans cette note, la mise à jour s'installe quand même : elle n'est seulement pas annoncée.
+        do { try JSONEncoder().encode(note).write(to: noteFile, options: .atomic) } catch {
+            Log.write("mise à jour : note non écrite, \((error as NSError).code)")
+        }
+    }
+
+    private func removeNote() { try? FileManager.default.removeItem(at: noteFile) }
+
+    private func readNote() {
+        guard !isOldCopy, let data = try? Data(contentsOf: noteFile) else { return }
+        guard let note = try? JSONDecoder().decode(UpdateNote.self, from: data), let outcome = note.outcome(current: Self.build, refused: refused) else {
+            removeNote()
+            return
+        }
+        // Laisser le temps de lire : une recherche changerait ce que la fenêtre affiche.
+        nextCheck = Date().addingTimeInterval(3600)
+        news = note.news
+        state = outcome
+        if case .installed(let version) = outcome {
+            installed = version
+            installedNews = note.news
+            Log.write("mise à jour installée : \(version)")
+        } else {
+            removeNote()
+            Log.write("mise à jour non installée : \(note.label)")
+        }
+        if note.asked { DispatchQueue.main.async { self.openWindow?() } }
+    }
+
+    /// L'annonce reste jusqu'à ce qu'elle soit vue, mais la fenêtre ne s'ouvre qu'une fois.
+    private func settleNote() {
+        guard installed != nil, let data = try? Data(contentsOf: noteFile), var note = try? JSONDecoder().decode(UpdateNote.self, from: data), note.asked else { return }
+        note.asked = false
+        writeNote(note)
+    }
+
+    /// Montre les nouveautés de la version installée.
+    func showNews() {
+        if let installed, !state.isBusy, staged == nil {
+            if !Demo.isOn { news = installedNews }
+            state = .installed(installed)
+        }
+        openWindow?()
+    }
+
+    /// L'annonce a été vue.
+    func dismissNews() {
+        installed = nil
+        if !isInstalling { removeNote() }
+    }
+
+    func windowClosed() {
+        switch state {
+        case .installed:
+            dismissNews()
+            state = .idle
+        case .rolledBack: state = .idle
+        default: break
         }
     }
 }
