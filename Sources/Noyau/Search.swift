@@ -66,9 +66,12 @@ public struct SearchQuery: Sendable {
     public func matches(_ clip: Clip, now: Date, calendar: Calendar = .french) -> Bool {
         guard periods.allSatisfy({ $0.contains(clip.date, now: now, calendar: calendar) }) else { return false }
         guard !words.isEmpty else { return true }
-        let haystack = SearchQuery.fold([clip.title, clip.appName, clip.typeLabel, clip.isSecret ? "" : clip.text,
-                                              clip.imageText ?? ""].joined(separator: "\n"))
-        return words.allSatisfy(haystack.contains)
+        return clip.searchCache.matches(words, in: clip)
+    }
+
+    /// Prépare la recherche d'avance, hors du fil principal : la première lettre tapée n'attend pas.
+    public static func prepare(_ clips: [Clip]) {
+        for clip in clips { clip.searchCache.prepare(clip) }
     }
 
     /// La ligne de l'image où se trouve le mot cherché, quand rien d'autre ne le montre.
@@ -80,6 +83,55 @@ public struct SearchQuery: Sendable {
     public static func fold(_ string: String) -> String {
         string.replacingOccurrences(of: "’", with: "'")
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr_FR"))
+    }
+}
+
+/// Le texte d'une copie, déjà sans accents ni majuscules, et sa dernière réponse.
+/// Les écrans refont la même recherche plusieurs fois par affichage : sans cela, un gros historique fige l'app.
+final class SearchCache: Equatable, @unchecked Sendable {
+    /// Comparer ces valeurs est immédiat tant que la copie n'a pas changé : elles partagent la même mémoire.
+    private struct Source: Equatable {
+        let title, appName, text, imageText: String
+        let kind: ClipKind
+        let paths: [String]
+
+        init(_ clip: Clip) {
+            title = clip.title
+            appName = clip.appName
+            // Un mot de passe ne se cherche pas, et ne doit pas rester ici.
+            text = clip.isSecret ? "" : clip.text
+            imageText = clip.imageText ?? ""
+            kind = clip.kind
+            paths = clip.paths
+        }
+    }
+
+    private let lock = NSLock()
+    private var source: Source?
+    private var folded = ""
+    private var last: (words: [String], found: Bool)?
+
+    /// Ne compte pas dans la comparaison de deux copies.
+    static func == (a: SearchCache, b: SearchCache) -> Bool { true }
+
+    func prepare(_ clip: Clip) { lock.withLock { update(clip) } }
+
+    func matches(_ words: [String], in clip: Clip) -> Bool {
+        lock.withLock {
+            update(clip)
+            if let last, last.words == words { return last.found }
+            let found = words.allSatisfy { folded.contains($0) }
+            last = (words, found)
+            return found
+        }
+    }
+
+    private func update(_ clip: Clip) {
+        let new = Source(clip)
+        guard new != source else { return }
+        source = new
+        folded = SearchQuery.fold([new.title, new.appName, clip.typeLabel, new.text, new.imageText].joined(separator: "\n"))
+        last = nil
     }
 }
 
