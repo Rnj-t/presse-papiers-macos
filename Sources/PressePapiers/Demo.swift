@@ -15,7 +15,8 @@ enum Demo {
     // PROVISOIRE : variantes de l'encadré.
     static let variant = CommandLine.arguments.firstIndex(of: "--variante").flatMap { Int(CommandLine.arguments[$0 + 1]) } ?? 0
     static func dump(_ view: NSView, _ depth: Int = 0) {
-        Log.write("ESSAI \(variant) " + String(repeating: "  ", count: depth) + "\(type(of: view)) \(view.frame) marges \(view.safeAreaInsets)".prefix(220))
+        let name = String(String(describing: type(of: view)).prefix(60))
+        Log.write("ESSAI \(variant) prof. \(depth) \(name) \(view.frame) marges \(view.safeAreaInsets)")
         if depth < 5 { view.subviews.forEach { dump($0, depth + 1) } }
     }
 
