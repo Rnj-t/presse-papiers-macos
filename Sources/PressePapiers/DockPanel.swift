@@ -23,8 +23,9 @@ final class DockState: ObservableObject {
         openings += 1
     }
 
-    /// Confirme brièvement la copie, à l'endroit du clic.
-    func show(_ new: CopyFeedback) {
+    /// Copie, puis le confirme brièvement à l'endroit du clic.
+    func copy(_ clip: Clip, with model: AppModel) {
+        let new = CopyFeedback(id: clip.id, found: model.copy(clip, as: model.defaultOutput(clip)))
         feedback = new
         AccessibilityNotification.Announcement(new.text).post()
         feedbackTask?.cancel()
@@ -255,7 +256,7 @@ struct DockView: View {
     }
 
     private func copy(_ clip: Clip) {
-        state.show(CopyFeedback(id: clip.id, found: model.copy(clip, as: model.defaultOutput(clip))))
+        state.copy(clip, with: model)
     }
 }
 
