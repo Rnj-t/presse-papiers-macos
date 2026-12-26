@@ -38,6 +38,13 @@ public struct Clip: Codable, Identifiable, Equatable, Sendable {
     public var imageText: String?
     /// Fin de vie d'un mot de passe. Un élément secret n'est jamais écrit sur le disque.
     public var secretUntil: Date?
+    /// Partagé par les copies de cette valeur, et libéré avec la dernière.
+    let searchCache = SearchCache()
+
+    /// Tout ce qui est enregistré sur le disque : y ajouter chaque nouvelle propriété à conserver.
+    enum CodingKeys: String, CodingKey {
+        case id, kind, title, text, rtf, html, imageFile, paths, appName, appID, date, pinned, fingerprint, named, imageText, secretUntil
+    }
 
     public var isSecret: Bool { secretUntil != nil }
     public var isEditable: Bool { !isSecret && [.text, .link, .code].contains(kind) }

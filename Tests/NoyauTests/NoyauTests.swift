@@ -82,6 +82,33 @@ struct NoyauTests {
         #expect(SearchQuery("  ").isEmpty)
     }
 
+    /// La recherche garde le texte préparé de chaque copie : il doit suivre ses changements.
+    @Test func searchFollowsChanges() throws {
+        var history = History()
+        let id = history.add(text("Réunion reportée")).id
+        SearchQuery.prepare(history.clips)
+        func hit(_ q: String) -> Bool { SearchQuery(q).matches(history.clips[0], now: now, calendar: calendar) }
+        #expect(hit("reunion") && hit("reunion"))
+        #expect(!hit("devis") && !hit("devis"))
+        history.edit(id, title: "", text: "Devis accepté")
+        #expect(hit("devis"))
+        #expect(!hit("reunion"))
+        history.edit(id, title: "Garance", text: nil)
+        #expect(hit("garance devis"))
+        history.setImageText(id, "Crêtes du Vercors")
+        #expect(hit("cretes"))
+
+        // Le texte préparé n'est pas enregistré, et ne change pas l'égalité.
+        let saved = try JSONEncoder().encode(history)
+        #expect(!String(decoding: saved, as: UTF8.self).contains("searchCache"))
+        #expect(try JSONDecoder().decode(History.self, from: saved).clips == history.clips)
+
+        // Devenue un mot de passe, une copie ne se trouve plus par son texte.
+        var secret = history.clips[0]
+        secret.secretUntil = now
+        #expect(!SearchQuery("devis").matches(secret, now: now, calendar: calendar))
+    }
+
     @Test func datesLabels() {
         func label(_ d: Date) -> String { When.label(for: d, now: now, calendar: calendar) }
         #expect(label(now) == "à l’instant")

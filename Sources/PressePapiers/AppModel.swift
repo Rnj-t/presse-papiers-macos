@@ -66,6 +66,7 @@ final class AppModel: ObservableObject {
         history = loaded
         cleanImages()
         prune()
+        prepareSearch()
 
         monitor.preferences = { [weak self] in self?.prefs ?? Preferences() }
         monitor.onEvent = { [weak self] in self?.handle($0) }
@@ -127,7 +128,13 @@ final class AppModel: ObservableObject {
             if prefs.sound { NSSound(named: "Pop")?.play() }
             save()
             readImages()
+            prepareSearch()
         }
+    }
+
+    private func prepareSearch() {
+        let clips = history.clips
+        Task.detached(priority: .utility) { SearchQuery.prepare(clips) }
     }
 
     /// Un mot de passe reste 30 secondes en mémoire, jamais sur le disque.
