@@ -449,7 +449,7 @@ struct WelcomeView: View {
                 if login, !Demo.isOn { _ = LoginItem.set(true) }
                 done()
             } label: { Text("Commencer").frame(width: 150) }
-                .buttonStyle(.pill(.prominent, height: 36))
+                .buttonStyle(.pill(.prominent, size: .extraLarge))
                 .keyboardShortcut(.defaultAction)
                 .padding(.top, 20)
         }

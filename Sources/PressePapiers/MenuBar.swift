@@ -111,12 +111,12 @@ struct MenuBarView: View {
                 recent
                 line
                 MenuRow(title: "Ignorer la prochaine copie", key: model.prefs.label(.ignoreNext), checked: model.ignoreNext) { model.ignoreNext.toggle() }
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     Text("Effacer depuis").fixedSize().padding(.leading, 22)
-                    Spacer()
+                    Spacer(minLength: 0)
                     ForEach([5, 15, 30], id: \.self) { minutes in
                         Button("\(minutes) min") { model.clear(lastMinutes: minutes) }
-                            .buttonStyle(.pill(height: 24))
+                            .buttonStyle(.pill(size: .small))
                             .fixedSize()
                             .accessibilityLabel("Effacer les \(minutes) dernières minutes")
                     }
@@ -133,7 +133,7 @@ struct MenuBarView: View {
         .font(.system(size: 13))
         .padding(8)
         .frame(width: MenuBar.width)
-        .glassCard(20, tint: 0.45)
+        .glassCard(20)
         .padding(MenuBar.margin)
     }
 

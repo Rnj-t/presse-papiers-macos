@@ -89,6 +89,16 @@ screencapture -x dist/panneau-deplace.png
 pkill -x PressePapiers
 sleep 1
 
+# Un bouton rond activé et une pile remplie.
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien
+sleep 4
+touche 'key code 9 using {command down, shift down}'
+touche 'key code 34 using {command down, option down}'
+touche 'keystroke "e" using command down'
+screencapture -x dist/panneau-pile.png
+pkill -x PressePapiers
+sleep 1
+
 # Les autres écrans, un lancement chacun.
 capture() {
   echo "Écran : $1"

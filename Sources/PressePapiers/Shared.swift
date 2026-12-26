@@ -206,13 +206,25 @@ struct SearchField: NSViewRepresentable {
     @Binding var text: String
     let fontSize: CGFloat
     let placeholder: String
+    /// Vrai pour le champ complet du système. Faux dans une capsule qui a déjà sa loupe.
+    var framed = false
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
     func makeNSView(context: Context) -> NSTextField {
-        let field = FocusedTextField()
-        field.isBordered = false
-        field.drawsBackground = false
+        let field: NSTextField
+        if framed {
+            let search = FocusedSearchField()
+            // Le bouton qui vide le champ passe par l'action, pas par le délégué.
+            search.target = context.coordinator
+            search.action = #selector(Coordinator.searched)
+            search.controlSize = .extraLarge
+            field = search
+        } else {
+            field = FocusedTextField()
+            field.isBordered = false
+            field.drawsBackground = false
+        }
         field.focusRingType = .none
         field.font = .systemFont(ofSize: fontSize)
         field.placeholderString = placeholder
@@ -231,8 +243,17 @@ struct SearchField: NSViewRepresentable {
         var text: Binding<String>
         init(text: Binding<String>) { self.text = text }
 
+        @objc func searched(_ field: NSSearchField) { text.wrappedValue = field.stringValue }
+
         func controlTextDidChange(_ notification: Notification) {
             if let field = notification.object as? NSTextField { text.wrappedValue = field.stringValue }
+        }
+    }
+
+    final class FocusedSearchField: NSSearchField {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.initialFirstResponder = self
         }
     }
 
@@ -245,11 +266,10 @@ struct SearchField: NSViewRepresentable {
 }
 
 extension View {
-    /// Verre du système. `tint` ajoute un voile de la couleur des fenêtres, pour les zones où l'on lit du texte.
-    func glassCard(_ radius: CGFloat, tint: Double = 0) -> some View {
+    /// Verre du système, sans teinte : son opacité suit le réglage « Liquid Glass » du Mac.
+    func glassCard(_ radius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let glass = tint == 0 ? Glass.regular : Glass.regular.tint(Color(nsColor: .windowBackgroundColor).opacity(tint))
-        return clipShape(shape).glassEffect(glass, in: shape)
+        return clipShape(shape).glassEffect(.regular, in: shape)
     }
 }
 

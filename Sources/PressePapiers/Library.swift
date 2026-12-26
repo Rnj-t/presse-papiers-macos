@@ -384,25 +384,25 @@ struct LibraryView: View {
 
     private var actions: some View {
         let clips = state.selected
-        return HStack(spacing: 4) {
-            Text(clips.count > 1 ? "\(clips.count) éléments" : "1 élément").fontWeight(.semibold).padding(.trailing, 10)
+        return HStack(spacing: 16) {
+            Text(clips.count > 1 ? "\(clips.count) éléments" : "1 élément").fontWeight(.semibold)
             Button("Copier") { state.copy() }
             Button("Empiler") { state.push() }
             Button(clips.allSatisfy(\.pinned) ? "Désépingler" : "Épingler") { state.togglePin() }
             Button("Supprimer") { state.remove() }
             Button { state.paste() } label: {
                 HStack(spacing: 8) {
-                    if model.canPaste, let icon = model.targetIcon { AppIcon(image: icon, side: 20) }
+                    if model.canPaste, let icon = model.targetIcon { AppIcon(image: icon, side: 20).frame(height: 16) }
                     Text(model.canPaste ? "Coller dans \(model.targetName)" : "Copier pour coller avec ⌘V")
                 }
             }
-                .buttonStyle(.pill(.prominent, height: 36)).padding(.leading, 6)
+                .buttonStyle(.pill(.prominent, size: .extraLarge))
         }
-        .buttonStyle(.pill(.plain, height: 36))
+        .buttonStyle(.pill(.plain, size: .extraLarge))
         .font(.system(size: 13))
         .padding(.leading, 22).padding(.trailing, 8)
         .frame(height: 52)
-        .glassCard(26, tint: 0.35)
+        .glassCard(26)
         .padding(.bottom, 24)
     }
 
@@ -414,7 +414,7 @@ struct LibraryView: View {
         .font(.system(size: 13))
         .padding(.horizontal, 16)
         .frame(height: 40)
-        .glassCard(20, tint: 0.35)
+        .glassCard(20)
         .padding(.top, 8)
     }
 }

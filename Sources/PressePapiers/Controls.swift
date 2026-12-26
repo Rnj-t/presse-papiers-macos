@@ -6,113 +6,61 @@ extension Color {
     static let fill = Color.primary.opacity(0.075)
 }
 
-/// Bouton en capsule, neutre ou de la couleur d'accentuation pour l'action principale.
-struct PillStyle: ButtonStyle {
+/// Bouton du système, en capsule. Dans un panneau de verre, il n'est pas lui-même en verre : Apple déconseille d'empiler le verre.
+struct PillStyle: PrimitiveButtonStyle {
     enum Kind { case neutral, prominent, plain }
     var kind = Kind.neutral
-    var height: CGFloat = 28
+    var size = ControlSize.large
 
     func makeBody(configuration: Configuration) -> some View {
-        PillBody(configuration: configuration, kind: kind, height: height)
-    }
-
-    private struct PillBody: View {
-        let configuration: Configuration
-        let kind: Kind
-        let height: CGFloat
-        @Environment(\.isEnabled) private var enabled
-        @State private var hovered = false
-
-        var body: some View {
-            configuration.label
-                .lineLimit(1)
-                .fontWeight(kind == .prominent ? .semibold : .medium)
-                .foregroundStyle(kind == .prominent ? Color.white : Color.primary)
-                .padding(.horizontal, kind == .plain ? 8 : height > 30 ? 17 : height < 26 ? 5 : 13)
-                .frame(minWidth: height, minHeight: height, maxHeight: height)
-                .background {
-                    if kind == .prominent {
-                        Capsule().fill(Color.accentColor)
-                            .overlay(Capsule().fill(LinearGradient(colors: [.white.opacity(0.16), .clear], startPoint: .top, endPoint: .center)))
-                    } else {
-                        Capsule().fill(Color.primary.opacity((kind == .plain ? 0 : 0.075) + (hovered && enabled ? 0.05 : 0)))
-                    }
-                }
-                .brightness(configuration.isPressed ? -0.08 : 0)
-                .opacity(enabled ? 1 : 0.45)
-                .contentShape(Capsule())
-                .onHover { hovered = $0 }
+        Group {
+            switch kind {
+            case .neutral: Button(configuration).buttonStyle(.bordered)
+            case .prominent: Button(configuration).buttonStyle(.borderedProminent)
+            case .plain: Button(configuration).buttonStyle(.borderless).foregroundStyle(.primary)
+            }
         }
+        .buttonBorderShape(.capsule)
+        .controlSize(size)
+        .lineLimit(1)
     }
 }
 
-extension ButtonStyle where Self == PillStyle {
+extension PrimitiveButtonStyle where Self == PillStyle {
     static var pill: PillStyle { PillStyle() }
-    static func pill(_ kind: PillStyle.Kind = .neutral, height: CGFloat = 28) -> PillStyle { PillStyle(kind: kind, height: height) }
+    static func pill(_ kind: PillStyle.Kind = .neutral, size: ControlSize = .large) -> PillStyle { PillStyle(kind: kind, size: size) }
 }
 
-/// Bouton rond avec une icône.
+/// Bouton rond du système, avec une icône.
 struct RoundButton: View {
     let symbol: String
     let label: String
     var tint = Color.primary
     let action: () -> Void
-    @State private var hovered = false
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(Color.primary.opacity(hovered ? 0.125 : 0.075), in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .help(label)
-        .accessibilityLabel(label)
+        Button(action: action) { Image(systemName: symbol).foregroundStyle(tint) }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
+            .help(label)
+            .accessibilityLabel(label)
     }
 }
 
-/// Sélecteur en capsule, avec une pastille claire sur le choix actif.
+/// Sélecteur segmenté du système.
 struct Segments<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var space
 
     var body: some View {
-        HStack(spacing: 1) {
-            ForEach(options, id: \.value) { option in
-                let on = option.value == selection
-                Button { selection = option.value } label: {
-                    Text(option.label)
-                        .fontWeight(on ? .semibold : .medium)
-                        .fixedSize()
-                        .padding(.horizontal, 11)
-                        .frame(height: 24)
-                        .background {
-                            if on {
-                                Capsule()
-                                    .fill(scheme == .dark ? Color.white.opacity(0.24) : Color.white)
-                                    .shadow(color: .black.opacity(0.18), radius: 1.5, y: 1)
-                                    .matchedGeometryEffect(id: "choix", in: space)
-                            }
-                        }
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        Picker(label, selection: $selection) {
+            ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
         }
-        .padding(2)
-        .background(Color.fill, in: Capsule())
-        .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: selection)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(label)
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.large)
     }
 }
 

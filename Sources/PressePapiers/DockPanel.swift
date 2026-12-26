@@ -102,19 +102,13 @@ struct DockView: View {
         }
         .font(.system(size: 13))
         .padding(18)
-        .glassCard(30, tint: 0.45)
+        .glassCard(30)
         .padding(DockPanel.margin) // Place pour l'ombre du verre.
     }
 
     @ViewBuilder
     private var list: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-            SearchField(text: $state.query, fontSize: 13, placeholder: "Rechercher")
-        }
-        .padding(.horizontal, 14)
-        .frame(height: 40)
-        .background(Color.fill, in: Capsule())
+        SearchField(text: $state.query, fontSize: 13, placeholder: "Rechercher", framed: true)
         Text("Un clic copie l’élément. Colle-le ensuite avec ⌘V.")
             .font(.system(size: 11)).foregroundStyle(Color.ink2).padding(.horizontal, 8)
         if model.paused { Notice(text: "En pause", button: "Reprendre") { model.paused = false } }

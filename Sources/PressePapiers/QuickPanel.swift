@@ -225,7 +225,7 @@ struct QuickView: View {
             LockView(model: model)
                 .frame(width: 400)
                 .movesWindow()
-                .glassCard(24, tint: 0.45)
+                .glassCard(24)
                 .padding(.top, 90)
                 .padding(Self.shadow)
                 .frame(maxHeight: .infinity, alignment: .top)
@@ -235,17 +235,24 @@ struct QuickView: View {
         }
     }
 
+    /// Un seul conteneur, pour que tous les verres du panneau se dessinent ensemble. Sans espacement, ils ne fusionnent pas.
     private var unlocked: some View {
+        GlassEffectContainer(spacing: 0) { parts }
+            .font(.system(size: 13))
+            .padding(Self.shadow)
+    }
+
+    private var parts: some View {
         VStack(spacing: 14) {
             header
             if model.paused {
                 Notice(text: "En pause. Tes nouvelles copies ne sont pas enregistrées.", button: "Reprendre") { model.paused = false }
-                    .glassCard(18, tint: 0.45)
+                    .glassCard(18)
             }
             if model.readDenied {
                 Notice(text: "macOS refuse l’accès au presse-papiers. Tes copies ne sont pas enregistrées.", button: "Autoriser…",
                        action: SystemSettings.openPastePermission)
-                    .glassCard(18, tint: 0.45)
+                    .glassCard(18)
             }
             VStack(spacing: 0) {
                 filters
@@ -254,11 +261,9 @@ struct QuickView: View {
                 Divider()
                 footer
             }
-            .glassCard(24, tint: 0.45)
+            .glassCard(24)
             stackBar
         }
-        .font(.system(size: 13))
-        .padding(Self.shadow)
     }
 
     // MARK: Haut
@@ -272,7 +277,7 @@ struct QuickView: View {
             }
             .padding(.horizontal, 20)
             .frame(height: 52)
-            .glassCard(26, tint: 0.15)
+            .glassCard(26)
             round("forward.end", "Ignorer la prochaine copie", on: model.ignoreNext) { model.ignoreNext.toggle() }
             round("eye.slash", "Masquer les aperçus", on: model.previewsHidden) {
                 state.draft = nil
@@ -283,18 +288,16 @@ struct QuickView: View {
         .movesWindow()
     }
 
+    @ViewBuilder
     private func round(_ symbol: String, _ label: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(on ? Color.white : Color.primary)
-                .frame(width: 40, height: 40)
-                .background(on ? Color.accentColor : Color.clear, in: Circle())
-                .frame(width: 52, height: 52)
-                .contentShape(Circle())
+        let button = Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .medium)).frame(width: 40, height: 40)
         }
-        .buttonStyle(.plain)
-        .glassCard(26, tint: 0.15)
+        Group {
+            if on { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
+        }
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
         .help(label)
         .accessibilityLabel(label)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -303,28 +306,16 @@ struct QuickView: View {
     private var filters: some View {
         HStack {
             Segments(label: "Filtrer par type", options: QuickState.Filter.allCases.map { ($0, $0.label) }, selection: $state.filter)
+                .fixedSize()
             Spacer()
-            Menu {
-                Picker("Période", selection: $state.period) {
-                    ForEach(Period.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
-                HStack(spacing: 8) {
-                    Text(state.period.label).fontWeight(.medium)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
-                }
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(Color.fill, in: Capsule())
-                .contentShape(Capsule())
+            Picker("Période", selection: $state.period) {
+                ForEach(Period.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
             .fixedSize()
-            .accessibilityLabel("Période")
         }
         .padding(.horizontal, 16)
         .frame(height: 56)
@@ -444,14 +435,14 @@ struct QuickView: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
         HStack(spacing: 12) {
-            Text("\(model.verb) en").foregroundStyle(Color.ink2)
+            Text("\(model.verb) en").foregroundStyle(Color.ink2).fixedSize()
             Segments(label: "Format de collage", options: state.formats.enumerated().map { ($0, $1.label) }, selection: $state.format)
         }
         HStack(spacing: 12) {
             Button { state.pasteSelected() } label: {
                 HStack(spacing: 8) {
                     if model.canPaste, let icon = model.targetIcon {
-                        AppIcon(image: icon, side: 20)
+                        AppIcon(image: icon, side: 20).frame(height: 16)
                     } else {
                         Image(systemName: "clipboard").accessibilityHidden(true)
                     }
@@ -460,8 +451,8 @@ struct QuickView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.pill(.prominent, height: 36))
-            Button("Empiler") { model.push(clip) }.buttonStyle(.pill(height: 36))
+            .buttonStyle(.pill(.prominent, size: .extraLarge))
+            Button("Empiler") { model.push(clip) }.buttonStyle(.pill(size: .extraLarge))
         }
         if !model.canPaste {
             Notice(text: "Pour coller directement dans \(model.targetName), autorise Presse-papiers à contrôler cette app. En attendant, copie puis colle avec ⌘V.",
@@ -489,8 +480,7 @@ struct QuickView: View {
                     .overlay(alignment: .bottomTrailing) {
                         if let text = clip.imageText, !text.isEmpty {
                             Button("Copier le texte") { model.copy(clip, as: .text(text)) }
-                                .buttonStyle(.pill)
-                                .background(.regularMaterial, in: Capsule())
+                                .buttonStyle(.glass)
                                 .padding(10)
                         }
                     }
@@ -530,7 +520,7 @@ struct QuickView: View {
     // MARK: Bas
 
     private var footer: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 18) {
             Group {
                 action("Copier sans coller", .copy) { model.copy($0, as: state.output) }
                 action("Épingler", .pin) { model.togglePin($0) }
@@ -541,10 +531,10 @@ struct QuickView: View {
             Spacer()
             Text(model.message).fontWeight(.medium).lineLimit(1)
             if model.history.canUndo {
-                Button("Annuler ⌘Z") { model.undo() }.buttonStyle(.pill(height: 24))
+                Button("Annuler ⌘Z") { model.undo() }.buttonStyle(.pill(size: .regular))
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 20)
         .frame(height: 46)
         .movesWindow()
     }
@@ -558,7 +548,7 @@ struct QuickView: View {
                 Text(model.prefs.label(shortcut)).foregroundStyle(Color.ink2)
             }
         }
-        .buttonStyle(.pill(.plain, height: 24))
+        .buttonStyle(.pill(.plain, size: .regular))
     }
 
     private var stackBar: some View {
@@ -589,18 +579,18 @@ struct QuickView: View {
                 .scrollIndicators(.never)
             }
             if model.stack.isOpen {
-                Button("Fermer") { model.closeStack() }.buttonStyle(.pill(.plain, height: 36))
+                Button("Fermer") { model.closeStack() }.buttonStyle(.pill(.plain, size: .extraLarge))
                 Button("\(model.verb) la pile") { model.pasteStack() }
-                    .buttonStyle(.pill(.prominent, height: 36))
+                    .buttonStyle(.pill(.prominent, size: .extraLarge))
                     .disabled(model.stack.ids.isEmpty)
             } else {
-                Button("Ouvrir la pile") { model.openStack() }.buttonStyle(.pill(height: 36))
+                Button("Ouvrir la pile") { model.openStack() }.buttonStyle(.pill(size: .extraLarge))
             }
         }
         .padding(.leading, 22)
         .padding(.trailing, 8)
         .frame(height: 52)
         .movesWindow()
-        .glassCard(26, tint: 0.35)
+        .glassCard(26)
     }
 }
