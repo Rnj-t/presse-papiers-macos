@@ -57,8 +57,8 @@ final class DockPanel {
     /// Position du dernier affichage, pour le diagnostic.
     private(set) static var lastReport = "Panneau du Dock jamais ouvert."
 
-    init(model: AppModel) {
-        panel = FloatingPanel(size: Self.size, content: DockView(state: state, model: model))
+    init(model: AppModel, updater: Updater) {
+        panel = FloatingPanel(size: Self.size, content: DockView(state: state, model: model, updater: updater))
         self.model = model
         panel.holdsOpen = { model.authenticating }
         panel.onKey = { [state, panel] event in
@@ -102,6 +102,7 @@ final class DockPanel {
 struct DockView: View {
     @ObservedObject var state: DockState
     @ObservedObject var model: AppModel
+    @ObservedObject var updater: Updater
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -148,6 +149,10 @@ struct DockView: View {
     @ViewBuilder
     private var list: some View {
         if model.paused { Notice(text: "En pause", button: "Reprendre") { model.paused = false } }
+        if let wait = updater.wait {
+            Notice(title: "Mise à jour prête", text: "Elle s’installera \(wait.when()).", button: wait.allowsInstall ? "Installer" : nil,
+                   action: { updater.installNow() })
+        }
         if model.readDenied {
             Notice(text: "macOS refuse l’accès au presse-papiers.", button: "Autoriser…", action: SystemSettings.openPastePermission)
         }

@@ -126,11 +126,11 @@ final class LibraryWindow: ContentWindow {
     private let state: LibraryState
     private var monitor: Any?
 
-    init(model: AppModel) {
+    init(model: AppModel, updater: Updater) {
         self.model = model
         state = LibraryState(model: model)
         super.init(title: "Bibliothèque", size: CGSize(width: 1288, height: 812), minSize: CGSize(width: 820, height: 480),
-                   name: "bibliotheque", content: LibraryView(state: state, model: model))
+                   name: "bibliotheque", content: LibraryView(state: state, model: model, updater: updater))
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === self.window else { return event }
             return self.handle(event) ? nil : event
@@ -142,6 +142,9 @@ final class LibraryWindow: ContentWindow {
         super.show()
         model.unlock()
     }
+
+    /// Une modification non enregistrée serait perdue par un redémarrage.
+    var isEditing: Bool { state.draft != nil }
 
     func selectFirst() { state.selection = Set(model.history.clips.filter(\.pinned).prefix(1).map(\.id)) }
 
@@ -187,6 +190,7 @@ final class LibraryWindow: ContentWindow {
 struct LibraryView: View {
     @ObservedObject var state: LibraryState
     @ObservedObject var model: AppModel
+    @ObservedObject var updater: Updater
 
     var body: some View {
         if model.locked {
@@ -236,11 +240,14 @@ struct LibraryView: View {
         }
         .navigationSplitViewColumnWidth(min: 200, ideal: 236, max: 300)
         .safeAreaInset(edge: .bottom) {
-            Button { model.openSettings?() } label: {
-                Label("Réglages…", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                if let wait = updater.wait { update(wait) }
+                Button { model.openSettings?() } label: {
+                    Label("Réglages…", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .padding(16)
             }
-            .buttonStyle(.plain)
-            .padding(16)
         }
         .alert(isNew ? "Nouvelle collection" : "Renommer la collection",
                isPresented: Binding(get: { state.naming != nil }, set: { if !$0 { state.naming = nil } })) {
@@ -258,6 +265,23 @@ struct LibraryView: View {
         } message: { _ in
             Text("Ses éléments restent dans l’historique, mais ils suivent de nouveau la durée de conservation.")
         }
+    }
+
+    private func update(_ wait: UpdateWait) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Mise à jour prête").font(.system(size: 13, weight: .semibold))
+                // Deux lignes réservées : avec `fixedSize`, le contenu devenait plus court que la fenêtre.
+                Text("Elle s’installera \(wait.when(inside: .library)).").font(.system(size: 11))
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
+            }
+            if wait.allowsInstall { Button("Installer") { updater.installNow() }.buttonStyle(.pill) }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.fill, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 12)
     }
 
     private var isNew: Bool { if case .rename = state.naming { false } else { true } }

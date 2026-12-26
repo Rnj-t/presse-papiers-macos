@@ -125,6 +125,27 @@ capture reglages-autorisations --ecran autorisations
 capture barre-des-menus --ecran barre --sombre
 capture bienvenue --ecran bienvenue
 capture verrou --verrou
+capture maj-reglages --ecran reglages --maj
+capture maj-barre --ecran barre --sombre --maj
+
+# Une mise à jour attend : la bibliothèque et le panneau du Dock le disent, avec ce qui la retient.
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran bibliotheque --maj
+attendre 3
+screencapture -x dist/maj-bibliotheque.png
+open "$app"
+sleep 2
+screencapture -x dist/maj-dock.png
+pkill -x PressePapiers
+sleep 1
+open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien --maj
+sleep 4
+touche 'key code 9 using {command down, shift down}'
+touche 'keystroke "e" using command down'
+open "$app"
+sleep 2
+screencapture -x dist/maj-dock-pile.png
+pkill -x PressePapiers
+sleep 1
 
 # Le panneau du Dock en sombre, avec des fichiers.
 open "$app" --args --demo --fond "$PWD/Outils/fond.svg" --ecran rien --sombre --fichiers

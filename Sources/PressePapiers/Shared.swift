@@ -275,17 +275,20 @@ extension View {
 
 /// Bandeau « autorisation manquante » ou « en pause ».
 struct Notice: View {
+    var title: String?
     let text: String
-    let button: String
+    let button: String?
     let action: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(text)
-                .font(.system(size: 11))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(button, action: action).buttonStyle(.pill)
+            VStack(alignment: .leading, spacing: 2) {
+                if let title { Text(title).fontWeight(.semibold) }
+                Text(text).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.system(size: 11))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let button { Button(button, action: action).buttonStyle(.pill) }
         }
         .padding(.leading, 12)
         .padding(.trailing, 10)

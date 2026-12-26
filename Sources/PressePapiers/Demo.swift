@@ -9,6 +9,9 @@ enum Demo {
     /// Montre l'écran verrouillé, sans demander Touch ID.
     static let isLocked = isOn && CommandLine.arguments.contains("--verrou")
 
+    /// Fait comme si une mise à jour était prête.
+    static let hasUpdate = isOn && CommandLine.arguments.contains("--maj")
+
     static func makeStore() throws -> HistoryFile {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Presse-papiers-demo", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
@@ -61,7 +64,8 @@ enum Demo {
         return store
     }
 
-    private static var windows: [NSWindow] = []
+    /// Le fond et la fausse fenêtre Notes.
+    private(set) static var windows: [NSWindow] = []
 
     /// Le fond d'écran de la maquette (`--fond fichier.svg`) et une fausse fenêtre Notes, pour juger le verre.
     static func showBackdrop() {

@@ -504,6 +504,29 @@ struct NoyauTests {
         #expect(release.isUseful(current: 55, refused: 56))
     }
 
+    @Test func updateWaits() {
+        func wait(stackIsEmpty: Bool = true, paused: Bool = false, ignoresNext: Bool = false, editing: Bool = false, library: Bool = false,
+                  settings: Bool = false, others: Bool = false) -> UpdateWait? {
+            UpdateWait(stackIsEmpty: stackIsEmpty, paused: paused, ignoresNext: ignoresNext, editing: editing, library: library,
+                       settings: settings, others: others)
+        }
+        #expect(wait() == nil)
+        #expect(wait(stackIsEmpty: false, paused: true, library: true) == .stack)
+        #expect(wait(paused: true, settings: true) == .pause)
+        #expect(wait(ignoresNext: true, library: true) == .ignoreNext)
+        #expect(wait(editing: true, library: true) == .editing)
+        #expect(wait(library: true) == .library)
+        #expect(wait(settings: true) == .settings)
+        #expect(wait(library: true, settings: true) == .windows)
+        #expect(wait(others: true) == .windows)
+        // Relancer l'app ne doit rien faire perdre sans prévenir.
+        for lost in [UpdateWait.stack, .pause, .ignoreNext, .editing] { #expect(!lost.allowsInstall) }
+        for open in [UpdateWait.library, .settings, .windows] { #expect(open.allowsInstall) }
+        #expect(UpdateWait.library.when() == "quand tu fermeras la bibliothèque")
+        #expect(UpdateWait.library.when(inside: .library) == "quand tu fermeras cette fenêtre")
+        #expect(UpdateWait.windows.when(inside: .library) == "quand tu fermeras les fenêtres de l’app")
+    }
+
     @Test func unusableReleases() {
         #expect(Release(answer: answer(tag: "captures")) == nil)
         #expect(Release(answer: answer(tag: "v0.2")) == nil)

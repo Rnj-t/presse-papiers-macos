@@ -38,9 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         quick = QuickPanel(model: model)
-        dock = DockPanel(model: model)
-        menuBar = MenuBar(model: model)
-        library = LibraryWindow(model: model)
+        dock = DockPanel(model: model, updater: updater)
+        menuBar = MenuBar(model: model, updater: updater)
+        library = LibraryWindow(model: model, updater: updater)
         diagnostic = DiagnosticWindow(model: model)
         connect()
         quitOnSignal()
@@ -149,10 +149,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // La pile, la pause et « ignorer la prochaine copie » ne survivent pas à un redémarrage.
         updater.canRestart = { [weak self] in
             guard let self else { return false }
-            return model.stack.ids.isEmpty && !model.paused && !model.ignoreNext && !model.authenticating && !NSApp.isActive
-                && model.showsHistory?() != true && NSApp.modalWindow == nil
-                && !NSApp.windows.contains { $0.isVisible && $0.styleMask.contains(.titled) }
+            return updateWait == nil && !model.authenticating && !NSApp.isActive && model.showsHistory?() != true && NSApp.modalWindow == nil
         }
+        updater.findWait = { [weak self] in self?.updateWait }
+        updater.showFailure = { [weak self] in self?.model.openSettings?() }
+        updater.follow(model)
         model.onPreferences = { [weak self] old in
             guard let self else { return }
             menuBar.setVisible(model.prefs.showsMenuBarIcon)
@@ -161,6 +162,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.recordingShortcut = { [weak self] recording in
             if recording { self?.unbindShortcuts() } else { self?.bindShortcuts() }
         }
+    }
+
+    private var updateWait: UpdateWait? {
+        let known = [library.window, settings?.window]
+        let others = NSApp.windows.contains { window in
+            window.isVisible && window.styleMask.contains(.titled) && !known.contains(window) && !Demo.windows.contains(window)
+        }
+        return UpdateWait(stackIsEmpty: model.stack.ids.isEmpty, paused: model.paused, ignoresNext: model.ignoreNext, editing: library.isEditing,
+                          library: library.isVisible, settings: settings?.isVisible == true, others: others)
     }
 
     // MARK: Raccourcis globaux
@@ -237,7 +247,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "bienvenue": showWelcome()
         case "rien": break
         // L'icône n'a sa place dans la barre qu'un instant après le lancement.
-        case "barre": DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.menuBar.toggle() }
+        case "barre":
+            if Demo.hasUpdate { library.show() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.menuBar.toggle() }
         default: if let frame = NSScreen.main?.visibleFrame { quick.toggle(under: CGPoint(x: frame.midX + 130, y: frame.maxY - 60)) }
         }
     }
