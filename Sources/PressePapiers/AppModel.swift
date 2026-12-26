@@ -264,13 +264,20 @@ final class AppModel: ObservableObject {
         prefs.plainText && clip.kind == .text ? .text(clip.text) : .original
     }
 
-    func copy(_ clip: Clip, as output: PasteFormat.Output) {
-        say(paster.write(clip, as: output) ? "Copié, colle avec ⌘V" : "Contenu introuvable")
+    /// Faux si le contenu a disparu, par exemple un fichier supprimé.
+    @discardableResult
+    func copy(_ clip: Clip, as output: PasteFormat.Output) -> Bool {
+        let found = paster.write(clip, as: output)
+        say(found ? "Copié, colle avec ⌘V" : "Contenu introuvable")
+        return found
     }
 
     /// Copie plusieurs éléments : leurs textes à la suite, ou leurs fichiers.
     func copy(_ clips: [Clip]) {
-        if clips.count == 1 { return copy(clips[0], as: defaultOutput(clips[0])) }
+        if clips.count == 1 {
+            copy(clips[0], as: defaultOutput(clips[0]))
+            return
+        }
         if let text = Stack.joinedText(clips) {
             paster.write(text: text, isSecret: clips.contains(where: \.isSecret))
         } else if clips.allSatisfy({ $0.kind == .file }) {
