@@ -9,15 +9,23 @@ public struct Release: Equatable, Sendable {
     public let download: URL
     /// Empreinte SHA-256 du fichier, en hexadécimal.
     public let sha256: String
+    /// Taille du fichier, en octets. 0 si GitHub ne la donne pas.
+    public let size: Int64
+    /// Les nouveautés : les puces qui ouvrent la note de version.
+    public let news: [String]
+
+    public var label: String { "\(version) (\(build))" }
 
     private struct Answer: Decodable {
         struct Asset: Decodable {
             let name: String
             let browser_download_url: URL
             let digest: String?
+            let size: Int64?
         }
         let tag_name: String
         let assets: [Asset]
+        let body: String?
     }
 
     /// `nil` si la réponse ne décrit pas une version de l'app : nom inattendu, fichier ou empreinte absents.
@@ -32,6 +40,10 @@ public struct Release: Equatable, Sendable {
         self.build = build
         download = file.browser_download_url
         sha256 = String(digest.dropFirst(7)).lowercased()
+        size = max(0, file.size ?? 0)
+        // Après la première puce, une ligne sans puce termine la liste : la suite explique l'installation.
+        news = (answer.body ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+            .prefix { $0.hasPrefix("- ") }.prefix(5).map { String($0.dropFirst(2)) }
     }
 
     /// `refused` : la compilation qui n'a pas démarré sur ce Mac, à ne pas réessayer.

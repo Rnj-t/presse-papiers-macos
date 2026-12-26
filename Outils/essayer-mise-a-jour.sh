@@ -87,4 +87,45 @@ codesign --verify --strict "$app"
 processus
 [ ! -e /Applications/.Presse-papiers-nouvelle ]
 echo "Disque plein : rien n'a changé"
+
+# Après le redémarrage, l'app dit ce qui s'est passé, d'après la note laissée par la précédente.
+notes="$HOME/Library/Application Support/Presse-papiers-mises-a-jour"
+mkdir -p "$notes"
+relancer() {
+  kill -TERM "$(processus)"
+  for _ in $(seq 20); do processus > /dev/null || break; sleep 0.5; done
+  open "$app"; sleep 4
+}
+noter() { printf '{"version":"0.0","build":%s,"news":["Essai."],"asked":true}' "$1" > "$notes/installation.json"; }
+noter 1002
+relancer
+grep -q 'mise à jour installée : 0.0 (1002)' "$journal"
+[ -e "$notes/installation.json" ]
+noter 1005
+printf 1005 > "$notes/refusee"
+relancer
+grep -q 'mise à jour non installée : 0.0 (1005)' "$journal"
+[ ! -e "$notes/installation.json" ]
+rm "$notes/refusee"
+echo "Résultat de la mise à jour annoncé"
+
+# Une très ancienne version télécharge la dernière publiée : la progression doit être suivie. L'autre signature doit être refusée.
+preparer 1
+kill -TERM "$(processus)"; sleep 3
+rm -rf "$app"
+ditto "$essai/1/Presse-papiers.app" "$app"
+open "$app"
+for _ in $(seq 30); do sleep 2; tail -n +"$(($(grep -n 'démarrage' "$journal" | tail -1 | cut -d: -f1) + 1))" "$journal" | grep -q 'mise à jour : ' && break; done
+sleep 8
+suite=$(tail -n +"$(($(grep -n 'démarrage' "$journal" | tail -1 | cut -d: -f1) + 1))" "$journal")
+echo "$suite"
+if grep -q 'octets suivis' <<< "$suite"; then
+  if grep -q ' 0 octets suivis' <<< "$suite"; then echo "La progression n'est pas suivie." >&2; exit 1; fi
+  grep -q 'même signature' <<< "$suite"
+  echo "Téléchargement suivi, autre signature refusée"
+else
+  # GitHub limite les demandes venant d'une même adresse : ce n'est pas un défaut de l'app.
+  echo "::warning::GitHub n'a pas répondu : la progression n'a pas été essayée."
+fi
+[ "$(numero)" = 1 ]
 kill -TERM "$(processus)"

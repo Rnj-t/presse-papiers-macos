@@ -8,7 +8,7 @@ import SwiftUI
 final class MenuBar {
     static let margin: CGFloat = 24
     static let width: CGFloat = 352
-    static let size = CGSize(width: width + 2 * margin, height: 660)
+    static let size = CGSize(width: width + 2 * margin, height: 740)
     private let model: AppModel
     private let state = DockState()
     let panel: FloatingPanel
@@ -128,11 +128,18 @@ struct MenuBarView: View {
             if updater.wait?.allowsInstall == true, let version = updater.readyVersion {
                 line
                 MenuRow(title: "Installer la mise à jour", key: version) { updater.installNow() }
+            } else if case .downloading = updater.state {
+                line
+                MenuRow(title: "Téléchargement de la mise à jour", key: "\(Int(updater.state.fraction * 100)) %", height: 44, progress: updater.state.fraction) {
+                    updater.openWindow?()
+                }
             }
             line
             MenuRow(title: "Ouvrir le panneau rapide", key: model.prefs.label(.quickPanel)) { model.openQuickPanel?() }
             MenuRow(title: "Bibliothèque", key: model.prefs.label(.library)) { model.openLibrary?() }
             MenuRow(title: "Réglages…", key: "⌘,") { model.openSettings?() }
+            line
+            MenuRow(title: "Version", key: Updater.label) { updater.openWindow?() }
         }
         .font(.system(size: 13))
         .padding(8)
@@ -166,6 +173,8 @@ private struct MenuRow: View {
     var checked = false
     var height: CGFloat = 28
     var tile: ClipTile?
+    /// De 0 à 1, sous le titre.
+    var progress: Double?
     let action: () -> Void
     @State private var hovered = false
 
@@ -182,6 +191,12 @@ private struct MenuRow: View {
             .padding(.horizontal, 12)
             .frame(height: height)
             .background(hovered ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(alignment: .bottom) {
+                if let progress {
+                    ProgressView(value: progress).progressViewStyle(.linear).tint(hovered ? Color.white : Color.accentColor)
+                        .padding(.init(top: 0, leading: 34, bottom: 4, trailing: 12))
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
