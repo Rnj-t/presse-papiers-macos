@@ -437,6 +437,8 @@ struct QuickView: View {
         HStack(spacing: 12) {
             Text("\(model.verb) en").foregroundStyle(Color.ink2).fixedSize()
             Segments(label: "Format de collage", options: state.formats.enumerated().map { ($0, $1.label) }, selection: $state.format)
+                // Toute la largeur, sinon elle change d'une ouverture à l'autre.
+                .buttonSizing(.flexible)
         }
         HStack(spacing: 12) {
             Button { state.pasteSelected() } label: {
