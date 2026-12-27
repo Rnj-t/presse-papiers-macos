@@ -27,10 +27,29 @@ enum Demo {
         }
     }
 
-    /// `--limites plein` remplit l'historique. `--limites sans` retire les limites.
+    /// `--limites sans` retire les limites. Les autres noms remplissent l'historique, voir `filling`.
     private static var limits: String? {
         let arguments = CommandLine.arguments
         return arguments.firstIndex(of: "--limites").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+    }
+
+    /// Les vieilles copies à ajouter, et la place que tout l'historique doit occuper.
+    private static var filling: (clips: Int, bytes: Int?) {
+        switch limits {
+        case "plein", "confirmation": (500, nil)
+        case "moitie": (248, 320_000_000)
+        case "presque": (373, 480_000_000)
+        case "taille": (208, 500_000_000)
+        default: (0, nil)
+        }
+    }
+
+    /// `--limites confirmation` : choisit une limite plus basse, pour montrer la demande d'accord.
+    static func lowerLimit(_ model: AppModel) {
+        guard limits == "confirmation" else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            model.setLimits(days: model.prefs.maxAgeDays, count: 100, bytes: model.prefs.maxBytes)
+        }
     }
 
     static var preferences: Preferences {
@@ -61,7 +80,7 @@ enum Demo {
         let ids = ["Pages": "com.apple.iWork.Pages", "Plans": "com.apple.Maps", "Figma": "com.figma.Desktop", "Xcode": "com.apple.dt.Xcode",
                    "Safari": "com.apple.Safari", "Mail": "com.apple.mail"]
         var history = History()
-        for index in 0..<(limits == "plein" ? 500 : 0) {
+        for index in 0..<filling.clips {
             Clip.from(text: "Note \(index + 1)", appName: "Notes", date: now.addingTimeInterval(Double(index - 5000) * 60)).map { _ = history.add($0) }
         }
         for (index, (text, app, minutes)) in texts.enumerated() {
@@ -95,6 +114,11 @@ enum Demo {
         history.addCollection("Réponses types", with: [clipIDs[0]])
         history.addCollection("Chantier Lyon", with: Array(clipIDs.suffix(3)))
         history.addCollection("Charte graphique", with: history.clips.filter { $0.kind == .color || $0.kind == .image }.map(\.id))
+        // Une seule copie prend toute la place qui manque : seule sa taille compte pour les barres.
+        if let bytes = filling.bytes, var clip = Clip.from(text: "Affiche", appName: "Notes", date: now) {
+            clip.imageBytes = bytes - history.usage.bytes - clip.bytes
+            history.add(clip)
+        }
         try store.save(history)
         return store
     }

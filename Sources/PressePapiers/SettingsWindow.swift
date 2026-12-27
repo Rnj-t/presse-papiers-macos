@@ -404,9 +404,9 @@ private struct HistoryLimits: View {
             LimitRow(title: "Nombre maximum de copies", quota: Quota(used: usage.count, limit: prefs.maxCount), isSize: false,
                      amount: "\(Self.number(usage.count)) \(usage.count > 1 ? "copies" : "copie")", limit: prefs.maxCount.map(Self.number),
                      selection: Binding(get: { prefs.maxCount }, set: { model.setLimits(days: prefs.maxAgeDays, count: $0, bytes: prefs.maxBytes) })) {
-                Text("100 éléments").tag(Int?.some(100))
-                Text("500 éléments").tag(Int?.some(500))
-                Text("1 000 éléments").tag(Int?.some(1000))
+                Text("100 copies").tag(Int?.some(100))
+                Text("500 copies").tag(Int?.some(500))
+                Text("1 000 copies").tag(Int?.some(1000))
                 Text("Sans limite").tag(Int?.none)
             }
             LimitRow(title: "Taille maximum", quota: Quota(used: usage.bytes, limit: prefs.maxBytes), isSize: true,

@@ -256,7 +256,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             library.show()
         case "reglages": showSettings()
         case "raccourcis": showSettings(.shortcuts)
-        case "confidentialite": showSettings(.privacy)
+        case "confidentialite":
+            showSettings(.privacy)
+            Demo.lowerLimit(model)
         case "autorisations": showSettings(.permissions)
         case "bienvenue": showWelcome()
         case "maj": showUpdate()
