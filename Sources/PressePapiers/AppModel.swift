@@ -192,15 +192,15 @@ final class AppModel: ObservableObject {
         onPreferences?(old)
     }
 
-    /// Une limite plus basse supprime des éléments pour de bon : demander avant.
+    /// Une limite plus basse supprime des copies pour de bon : demander avant.
     func setLimits(days: Int?, count: Int?, bytes: Int?) {
         var trial = history
         trial.prune(maxAgeDays: days, maxCount: count, maxBytes: bytes, now: Date())
         let lost = history.clips.count - trial.clips.count
         if lost > 0 {
             let alert = NSAlert()
-            alert.messageText = lost == 1 ? "Supprimer 1 élément ?" : "Supprimer \(lost) éléments ?"
-            alert.informativeText = "Ils dépassent la nouvelle limite. Cette suppression ne peut pas être annulée."
+            alert.messageText = lost == 1 ? "Supprimer 1 copie ?" : "Supprimer \(lost) copies ?"
+            alert.informativeText = (lost == 1 ? "Elle dépasse" : "Elles dépassent") + " la nouvelle limite. Cette suppression ne peut pas être annulée."
             alert.addButton(withTitle: "Supprimer").hasDestructiveAction = true
             alert.addButton(withTitle: "Annuler").keyEquivalent = "\u{1b}"
             guard alert.runModal() == .alertFirstButtonReturn else {
